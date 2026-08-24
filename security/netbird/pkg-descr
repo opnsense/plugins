@@ -28,6 +28,7 @@ Plugin Changelog
 * Fixed external IP mapping (NATExternalIPs) and hardened atomic config sync
 * Added MTU, interface blacklist, force relay, network monitor, disable auto-connect, and SSH options
 * Refined ACL patterns for log access and reordered menu
+* Ask for confirmation before disconnecting NetBird
 
 1.3
 

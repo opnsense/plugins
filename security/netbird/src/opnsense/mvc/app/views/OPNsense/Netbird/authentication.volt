@@ -83,6 +83,22 @@
         });
     }
 
+    /* SimpleActionButton only calls its endpoint once the returned deferred resolves */
+    function confirmTunnelDrop(title, message, confirmLabel) {
+        const dfObj = new $.Deferred();
+        BootstrapDialog.confirm({
+            type: BootstrapDialog.TYPE_WARNING,
+            title: title,
+            message: message,
+            btnCancelLabel: "{{ lang._('Cancel') }}",
+            btnOKLabel: confirmLabel,
+            callback: (confirmed) => {
+                confirmed ? dfObj.resolve() : dfObj.reject();
+            }
+        });
+        return dfObj;
+    }
+
     $(document).ready(() => {
         $("#authentication\\.setupKey").attr("placeholder", "XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX");
         mapDataToFormUI({
@@ -113,6 +129,11 @@
         });
 
         $("#disconnectBtn").SimpleActionButton({
+            onPreAction: () => confirmTunnelDrop(
+                "{{ lang._('Disconnect NetBird') }}",
+                "{{ lang._('This takes the tunnel offline. If you are reaching this firewall through NetBird, you will need another way in to reconnect it.') }}",
+                "{{ lang._('Disconnect') }}"
+            ),
             onAction: (data) => {
                 const output = (data?.result && data.result !== 'OK') ? data.result : '';
                 updateServiceControlUI('netbird');
