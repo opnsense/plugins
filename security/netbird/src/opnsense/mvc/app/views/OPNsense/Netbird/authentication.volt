@@ -29,37 +29,54 @@
  #}
 
 <script>
-    function updateNetBirdStatusUI() {
+    function updateNetBirdStatusUI(actionOutput = '', isError = false) {
         ajaxGet('/api/netbird/settings/get', {}, (settings) => {
-            const isEnabled = settings.settings?.general?.enable === '1';
+            const isEnabled = settings?.settings?.general?.enable === '1';
 
             const updateUI = (isConnected) => {
                 const $connectBtn = $("#connectBtn");
                 const $disconnectBtn = $("#disconnectBtn");
 
-                $("#netbird-actions").removeClass("hidden");
+                $("#netbird-actions").toggleClass("hidden", !isEnabled);
 
                 let message;
                 let type;
                 if (!isEnabled) {
-                    message = "Enable NetBird first";
+                    message = "{{ lang._('Enable NetBird first') }}";
                     type = "warning";
                 } else {
-                    message = isConnected ? "NetBird is connected" : "NetBird is not connected";
-                    type = isConnected ? "info" : "warning";
+                    message = isConnected
+                        ? "{{ lang._('NetBird is connected') }}"
+                        : "{{ lang._('NetBird is not connected') }}";
+                    type = isError ? "danger" : (isConnected ? "info" : "warning");
                 }
 
-                $connectBtn.toggleClass("hidden", isConnected);
-                $disconnectBtn.toggleClass("hidden", !isConnected);
+                if (actionOutput) {
+                    message += "\n" + actionOutput;
+                }
 
-                $("#status").removeClass().addClass("alert alert-" + type).text(message).show();
+                $connectBtn.toggleClass("hidden", !isEnabled || isConnected);
+                $disconnectBtn.toggleClass("hidden", !isEnabled || !isConnected);
+                $("#authentication\\.setupKey").attr(
+                    "placeholder",
+                    isConnected
+                        ? "{{ lang._('Registered (key cleared)') }}"
+                        : "XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+                );
+
+                $("#status")
+                    .removeClass()
+                    .addClass("alert alert-" + type)
+                    .css("white-space", "pre-wrap")
+                    .text(message)
+                    .show();
             };
 
             if (!isEnabled) {
                 updateUI(false);
             } else {
                 ajaxGet('/api/netbird/status/status', {}, (data) => {
-                    const isConnected = data.management?.connected === true;
+                    const isConnected = data?.management?.connected === true;
                     updateUI(isConnected);
                 });
             }
@@ -67,6 +84,7 @@
     }
 
     $(document).ready(() => {
+        $("#authentication\\.setupKey").attr("placeholder", "XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX");
         mapDataToFormUI({
             'frmAuthentication': "/api/netbird/authentication/get"
         }).done(() => {
@@ -84,16 +102,21 @@
                 });
                 return dfObj;
             },
-            onAction: () => {
+            onAction: (data) => {
+                if (data?.connected) {
+                    $("#authentication\\.setupKey").val("");
+                }
+                const output = data?.connected ? '' : (data?.result || '');
                 updateServiceControlUI('netbird');
-                updateNetBirdStatusUI();
+                updateNetBirdStatusUI(output, !data?.connected);
             }
         });
 
         $("#disconnectBtn").SimpleActionButton({
-            onAction: () => {
+            onAction: (data) => {
+                const output = (data?.result && data.result !== 'OK') ? data.result : '';
                 updateServiceControlUI('netbird');
-                updateNetBirdStatusUI();
+                updateNetBirdStatusUI(output, data?.disconnected === false);
             }
         });
     });
@@ -106,7 +129,7 @@
 <section class="page-content-main hidden" id="netbird-actions">
     <div class="content-box">
         <div class="col-md-12">
-            </br>
+            <br/>
             <button class="btn btn-primary hidden" id="connectBtn"
                 data-endpoint="/api/netbird/authentication/up"
                 data-label="{{ lang._('Connect') }}"

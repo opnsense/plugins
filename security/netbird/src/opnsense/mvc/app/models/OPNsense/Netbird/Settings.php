@@ -32,39 +32,111 @@
 namespace OPNsense\Netbird;
 
 use OPNsense\Base\BaseModel;
+use OPNsense\Core\Config;
 
 class Settings extends BaseModel
 {
-    public function syncConfig($target = '/var/db/netbird/config.json')
+    /* NetBird's built-in interface blacklist, needed because syncConfig() replaces the whole list */
+    private const DEFAULT_IFACE_BLACKLIST = [
+        'wt0',
+        'wt',
+        'utun',
+        'tun0',
+        'zt',
+        'ZeroTier',
+        'wg',
+        'ts',
+        'Tailscale',
+        'tailscale',
+        'docker',
+        'veth',
+        'br-',
+        'lo',
+    ];
+
+    /**
+     * Merge the plugin settings into NetBird's config.json. The file is created when missing,
+     * NetBird fills in the remaining defaults (keys, management URL) on startup.
+     */
+    public function syncConfig($target = '/var/db/netbird/config.json'): bool
     {
-        $config = json_decode(file_get_contents($target), true);
-        if (!is_array($config)) {
-            $jsonError = json_last_error_msg();
-            syslog(LOG_ERR, "netbird: failed to decode configuration: $jsonError");
-            return;
+        $config = [];
+        if (file_exists($target) || is_link($target)) {
+            if (!is_file($target) || ($raw = @file_get_contents($target)) === false) {
+                syslog(LOG_ERR, "netbird: failed to read configuration from $target");
+                return false;
+            }
+            $config = json_decode($raw, true);
+            if (!is_array($config) || !str_starts_with(ltrim($raw), '{')) {
+                $error = json_last_error() !== JSON_ERROR_NONE ? json_last_error_msg() : 'expected JSON object';
+                syslog(LOG_ERR, "netbird: failed to decode configuration: $error");
+                return false;
+            }
         }
 
-        $config["WgPort"] = (int)$this->general->wireguardPort->__toString();
-        $config["ServerSSHAllowed"] = $this->ssh->enable->__toString() == 1;
-        $config["IpMapping"] = $this->general->ipmapping->__toString();
-        $config["EnableSSHRoot"] = $this->ssh->enableRoot->__toString() == 1;
-        $config["EnableSSHSFTP"] = $this->ssh->enableSFTP->__toString() == 1;
-        $config["EnableSSHLocalPortForwarding"] = $this->ssh->enableLocalPortForwarding->__toString() == 1;
-        $config["EnableSSHRemotePortForwarding"] = $this->ssh->enableRemotePortForwarding->__toString() == 1;
-        $config["DisableSSHAuth"] = $this->ssh->enableAuth->__toString() != 1;
-        $config["DisableFirewall"] = $this->firewall->allowConfig->__toString() != 1;
-        $config["BlockInbound"] = $this->firewall->blockInboundConnection->__toString() == 1;
-        $config["DisableDNS"] = $this->dns->enable->__toString() != 1;
-        $config["BlockLANAccess"] = $this->routing->accessLan->__toString() != 1;
-        $config["DisableClientRoutes"] = $this->routing->acceptClientRoutes->__toString() != 1;
-        $config["DisableServerRoutes"] = $this->routing->acceptServerRoutes->__toString() != 1;
-        $config["RosenpassEnabled"] = $this->postquantum->enableRosenpass->__toString() == 1;
-        $config["RosenpassPermissive"] = $this->postquantum->rosenpassPermissive->__toString() == 1;
+        $wgPort = trim((string)$this->general->wireguardPort);
+        $config['WgIface'] = 'wt0';
+        $config['WgPort'] = $wgPort === '' ? 51820 : (int)$wgPort;
+        $config['MTU'] = (int)(string)$this->general->mtu ?: 1280;
 
+        unset($config['IpMapping']); /* written by plugin versions before 1.4, unknown to NetBird */
+        $config['NATExternalIPs'] = array_values(array_filter(explode(',', (string)$this->general->ipmapping)));
 
-        $result = file_put_contents($target, json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-        if ($result === false) {
-            syslog(LOG_ERR, "netbird: failed to write updated configuration to $target");
+        $blacklist = self::DEFAULT_IFACE_BLACKLIST;
+        $interfaces = Config::getInstance()->object()->interfaces ?? null;
+        foreach (array_filter(explode(',', (string)$this->general->ifaceBlacklist)) as $ifKey) {
+            if (!empty($interfaces->$ifKey->if)) {
+                $blacklist[] = (string)$interfaces->$ifKey->if;
+            }
         }
+        $config['IFaceBlackList'] = array_values(array_unique($blacklist));
+
+        $opnsenseMode = (string)$this->routing->trafficHandling === 'opnsense';
+
+        $config['NetworkMonitor'] = (string)$this->general->networkMonitor === '1';
+        $config['DisableAutoConnect'] = (string)$this->general->disableAutoConnect === '1';
+        $config['ServerSSHAllowed'] = (string)$this->ssh->enable === '1';
+        $config['EnableSSHRoot'] = (string)$this->ssh->enableRoot === '1';
+        $config['EnableSSHSFTP'] = (string)$this->ssh->enableSFTP === '1';
+        $config['EnableSSHLocalPortForwarding'] = (string)$this->ssh->enableLocalPortForwarding === '1';
+        $config['EnableSSHRemotePortForwarding'] = (string)$this->ssh->enableRemotePortForwarding === '1';
+        $config['DisableSSHAuth'] = (string)$this->ssh->enableAuth !== '1';
+        $config['DisableFirewall'] = $opnsenseMode;
+        $config['DisableServerRoutes'] = $opnsenseMode || (string)$this->routing->acceptServerRoutes !== '1';
+        $config['BlockInbound'] = (string)$this->routing->blockInbound === '1';
+        $config['DisableDNS'] = (string)$this->dns->enable !== '1';
+        $config['BlockLANAccess'] = (string)$this->routing->accessLan !== '1';
+        $config['DisableClientRoutes'] = (string)$this->routing->acceptClientRoutes !== '1';
+        $pqMode = (string)$this->postquantum->mode;
+        $config['MLKEMEnabled'] = $pqMode === 'mlkem_permissive' || $pqMode === 'mlkem_strict';
+        $config['MLKEMStrict'] = $pqMode === 'mlkem_strict';
+        $config['RosenpassEnabled'] = $pqMode === 'rosenpass_permissive' || $pqMode === 'rosenpass_strict';
+        $config['RosenpassPermissive'] = $pqMode === 'rosenpass_permissive';
+
+        $encoded = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $dir = dirname($target);
+        if ($encoded === false || (!is_dir($dir) && !@mkdir($dir, 0700, true))) {
+            syslog(LOG_ERR, "netbird: failed to prepare configuration for $target");
+            return false;
+        }
+
+        /* write atomically, the daemon may read the file at any time */
+        $realDir = realpath($dir);
+        $tmpFile = $realDir !== false ? @tempnam($realDir, 'config.json.') : false;
+        if (
+            $tmpFile === false ||
+            realpath(dirname($tmpFile)) !== $realDir ||
+            !@chmod($tmpFile, 0600) ||
+            @file_put_contents($tmpFile, $encoded) === false ||
+            !@rename($tmpFile, $target)
+        ) {
+            if ($tmpFile !== false) {
+                @unlink($tmpFile);
+            }
+            syslog(LOG_ERR, "netbird: failed to write configuration to $target");
+            return false;
+        }
+
+        return true;
     }
 }

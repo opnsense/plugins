@@ -19,6 +19,15 @@ other peers.
 Plugin Changelog
 ================
 
+1.4
+
+* Added new post-quantum ML-KEM support (contributed by Konstantinos Spartalis)
+* Improved status page (contributed by Konstantinos Spartalis)
+* Added dashboard widget (contributed by Konstantinos Spartalis)
+* Fix IP mapping (contributed by Konstantinos Spartalis)
+* Harden setup key handling (contributed by Konstantinos Spartalis)
+* Added MTU, force relay, network monitor, auto-reconnect, SSH options (contributed by Konstantinos Spartalis)
+
 1.3
 
 * Added netbird_devices() so that wt0 is a volatile interface (contributed by Myah Mitchell)
