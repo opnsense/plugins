@@ -1707,6 +1707,21 @@
         <type>password</type>
     </field>
     <field>
+        <label>EuroDNS</label>
+        <type>header</type>
+        <style>table_dns table_dns_eurodns</style>
+    </field>
+    <field>
+        <id>validation.dns_eurodns_app_id</id>
+        <label>APP ID</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>validation.dns_eurodns_api_key</id>
+        <label>API Key</label>
+        <type>password</type>
+    </field>
+    <field>
         <label>EUserv</label>
         <type>header</type>
         <style>table_dns table_dns_euserv</style>
