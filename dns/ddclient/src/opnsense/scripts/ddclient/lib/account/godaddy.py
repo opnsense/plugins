@@ -31,8 +31,6 @@ from . import BaseAccount
 class Godaddy(BaseAccount):
     _services = {'godaddy': 'GoDaddy'}
 
-    def __init__(self, account: dict):
-        super().__init__(account)
 
     @staticmethod
     def known_services():
@@ -51,11 +49,8 @@ class Godaddy(BaseAccount):
             zone = self.settings.get('zone', '').strip()
             wildcard = str(self.settings.get('wildcard', '0')) == '1'
 
-            try:
-                ttl = max(600, int(self.settings.get('ttl') or 600))
-            except (ValueError, TypeError):
-                ttl = 600
-
+            ttl = int(self.settings.get('ttl')) if str(self.settings.get('ttl', '')).isdigit() else 600
+            
             headers = {
                 'Authorization': f"sso-key {self.settings.get('username')}:{self.settings.get('password')}",
                 'Content-Type': 'application/json',
