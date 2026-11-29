@@ -31,7 +31,6 @@ from . import BaseAccount
 class Godaddy(BaseAccount):
     _services = {'godaddy': 'GoDaddy'}
 
-
     @staticmethod
     def known_services():
         return Godaddy._services
