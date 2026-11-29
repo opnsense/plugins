@@ -1,20 +1,28 @@
 <acl>
-    <!-- firewall_rules.php is tied to page-firewall-rules in core -->
+    <page-firewall-rules>
+        <name>Firewall: Rules [legacy]</name>
+        <patterns>
+            <pattern>firewall_rules.php*</pattern>
+            <pattern>firewall_rule_lookup.php*</pattern>
+            <pattern>api/firewall/category/search_item*</pattern>
+            <pattern>api/firewall/filter_util/rule_stats*</pattern>
+        </patterns>
+    </page-firewall-rules>
     <page-firewall-rules-edit>
-        <name>Firewall: Rules: Edit</name>
+        <name>Firewall: Rules: Edit [legacy]</name>
         <patterns>
             <pattern>firewall_rules_edit.php*</pattern>
         </patterns>
     </page-firewall-rules-edit>
     <page-firewall-nat-outbound>
-        <name>Firewall: NAT: Outbound</name>
+        <name>Firewall: NAT: Outbound [legacy]</name>
         <patterns>
             <pattern>firewall_nat_out.php*</pattern>
             <pattern>api/firewall/category/search_item*</pattern>
         </patterns>
     </page-firewall-nat-outbound>
     <page-firewall-nat-outbound-edit>
-        <name>Firewall: NAT: Outbound: Edit</name>
+        <name>Firewall: NAT: Outbound: Edit [legacy]</name>
         <patterns>
             <pattern>firewall_nat_out_edit.php*</pattern>
         </patterns>
