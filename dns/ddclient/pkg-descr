@@ -10,6 +10,7 @@ Plugin Changelog
 
 * Add Ionos IPv4 and IPv6 support (contributed by Clemens Hardewig)
 * Clear the cache of PPP accounts on CARP MASTER (contributed by Patrick Monfette)
+* Defer service start to allow DNS services to come up beforehand
 
 1.33
 
