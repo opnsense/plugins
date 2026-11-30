@@ -1,0 +1,50 @@
+<form>
+    <field>
+        <id>speedtest.defaultProvider</id>
+        <label>Default provider</label>
+        <type>dropdown</type>
+        <help>Provider used by the one-click test.</help>
+    </field>
+    <field>
+        <id>speedtest.cloudflareEnabled</id>
+        <label>Enable Cloudflare</label>
+        <type>checkbox</type>
+    </field>
+    <field>
+        <id>speedtest.librespeedEnabled</id>
+        <label>Enable LibreSpeed</label>
+        <type>checkbox</type>
+    </field>
+    <field>
+        <id>speedtest.cloudflareBaseUrl</id>
+        <label>Cloudflare base URL</label>
+        <type>text</type>
+        <help>Changing this sends Cloudflare tests to an operator-provided compatible endpoint.</help>
+    </field>
+    <field>
+        <id>speedtest.librespeedListUrl</id>
+        <label>LibreSpeed public catalog URL</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>speedtest.pingSamples</id>
+        <label>Latency samples</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>speedtest.testDuration</id>
+        <label>Duration per direction (seconds)</label>
+        <type>text</type>
+        <help>Download and upload are each measured for this duration.</help>
+    </field>
+    <field>
+        <id>speedtest.transferStreams</id>
+        <label>Parallel streams</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>speedtest.timeout</id>
+        <label>Request timeout (seconds)</label>
+        <type>text</type>
+    </field>
+</form>

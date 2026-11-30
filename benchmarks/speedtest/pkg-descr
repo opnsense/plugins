@@ -1,0 +1,16 @@
+OPNsense Speedtest runs opt-in WAN throughput and latency measurements against
+Cloudflare or LibreSpeed HTTP endpoints.  It provides live progress, public and
+operator-managed target selection, local result history, statistics and CSV
+export.
+
+The plugin uses the Python standard library and does not install software at
+runtime or ship vendor binaries.  Each measurement contacts an external service;
+the provider disclosure in the user interface explains the data visible to
+that service.
+
+Plugin Changelog
+================
+
+1.0
+
+* Initial Cloudflare and LibreSpeed proof of concept

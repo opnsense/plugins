@@ -1,0 +1,11 @@
+<acl>
+    <page-interfaces-diagnostics-speedtest>
+        <name>Interfaces: Diagnostics: Speedtest</name>
+        <patterns>
+            <pattern>ui/speedtest/*</pattern>
+            <pattern>api/speedtest/*</pattern>
+            <pattern>ui/diagnostics/log/core/speedtest/*</pattern>
+            <pattern>api/diagnostics/log/core/speedtest/*</pattern>
+        </patterns>
+    </page-interfaces-diagnostics-speedtest>
+</acl>

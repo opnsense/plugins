@@ -1,0 +1,44 @@
+<form>
+    <field>
+        <id>target.provider</id>
+        <label>Provider</label>
+        <type>dropdown</type>
+    </field>
+    <field>
+        <id>target.name</id>
+        <label>Name</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>target.location</id>
+        <label>Location</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>target.baseUrl</id>
+        <label>Base URL</label>
+        <type>text</type>
+        <help>HTTP or HTTPS URL without credentials, query or fragment.</help>
+    </field>
+    <field>
+        <id>target.downloadPath</id>
+        <label>Download path</label>
+        <type>text</type>
+        <help>Relative endpoint. Leave empty to use the provider default.</help>
+    </field>
+    <field>
+        <id>target.uploadPath</id>
+        <label>Upload path</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>target.pingPath</id>
+        <label>Latency path</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>target.ipPath</id>
+        <label>Client information path</label>
+        <type>text</type>
+    </field>
+</form>

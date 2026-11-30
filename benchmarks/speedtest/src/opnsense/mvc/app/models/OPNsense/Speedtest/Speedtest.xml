@@ -1,0 +1,88 @@
+<model>
+    <mount>//OPNsense/speedtest</mount>
+    <version>1.0.0</version>
+    <description>OPNsense WAN speed testing</description>
+    <items>
+        <defaultProvider type="OptionField">
+            <default>cloudflare</default>
+            <Required>Y</Required>
+            <OptionValues>
+                <cloudflare>Cloudflare</cloudflare>
+                <librespeed>LibreSpeed</librespeed>
+            </OptionValues>
+        </defaultProvider>
+        <cloudflareEnabled type="BooleanField">
+            <default>1</default>
+            <Required>Y</Required>
+        </cloudflareEnabled>
+        <librespeedEnabled type="BooleanField">
+            <default>1</default>
+            <Required>Y</Required>
+        </librespeedEnabled>
+        <cloudflareBaseUrl type="UrlField">
+            <default>https://speed.cloudflare.com</default>
+            <Required>Y</Required>
+        </cloudflareBaseUrl>
+        <librespeedListUrl type="UrlField">
+            <default>https://librespeed.org/backend-servers/servers.json</default>
+            <Required>Y</Required>
+        </librespeedListUrl>
+        <pingSamples type="IntegerField">
+            <default>3</default>
+            <MinimumValue>1</MinimumValue>
+            <MaximumValue>10</MaximumValue>
+            <Required>Y</Required>
+        </pingSamples>
+        <testDuration type="IntegerField">
+            <default>8</default>
+            <MinimumValue>2</MinimumValue>
+            <MaximumValue>30</MaximumValue>
+            <Required>Y</Required>
+        </testDuration>
+        <transferStreams type="IntegerField">
+            <default>3</default>
+            <MinimumValue>1</MinimumValue>
+            <MaximumValue>8</MaximumValue>
+            <Required>Y</Required>
+        </transferStreams>
+        <timeout type="IntegerField">
+            <default>5</default>
+            <MinimumValue>1</MinimumValue>
+            <MaximumValue>30</MaximumValue>
+            <Required>Y</Required>
+        </timeout>
+        <targets>
+            <target type="ArrayField">
+                <provider type="OptionField">
+                    <default>librespeed</default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <cloudflare>Cloudflare</cloudflare>
+                        <librespeed>LibreSpeed</librespeed>
+                    </OptionValues>
+                </provider>
+                <name type="TextField">
+                    <Required>Y</Required>
+                </name>
+                <location type="TextField">
+                    <Required>N</Required>
+                </location>
+                <baseUrl type="UrlField">
+                    <Required>Y</Required>
+                </baseUrl>
+                <downloadPath type="TextField">
+                    <Required>N</Required>
+                </downloadPath>
+                <uploadPath type="TextField">
+                    <Required>N</Required>
+                </uploadPath>
+                <pingPath type="TextField">
+                    <Required>N</Required>
+                </pingPath>
+                <ipPath type="TextField">
+                    <Required>N</Required>
+                </ipPath>
+            </target>
+        </targets>
+    </items>
+</model>

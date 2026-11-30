@@ -1,0 +1,11 @@
+<menu>
+    <Interfaces>
+        <Diagnostics>
+            <Speedtest cssClass="fa fa-tachometer fa-fw" url="/ui/speedtest">
+                <Overview order="10" url="/ui/speedtest/#overview"/>
+                <Settings order="20" url="/ui/speedtest/#settings"/>
+                <LogFile order="30" VisibleName="Log File" url="/ui/diagnostics/log/core/speedtest"/>
+            </Speedtest>
+        </Diagnostics>
+    </Interfaces>
+</menu>
