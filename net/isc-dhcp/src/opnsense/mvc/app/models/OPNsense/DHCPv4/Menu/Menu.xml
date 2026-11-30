@@ -1,6 +1,6 @@
 <menu>
     <Services>
-        <ISC_DHCPv4 VisibleName="ISC DHCPv4 [End of Life]" cssClass="fa fa-bullseye fa-fw">
+        <ISC_DHCPv4 VisibleName="ISC DHCPv4 [legacy]" cssClass="fa fa-bullseye fa-fw">
             <Leases order="300" url="/ui/dhcpv4/leases"/>
             <LogFile VisibleName="Log File" order="400" url="/ui/diagnostics/log/core/dhcpd"/>
         </ISC_DHCPv4>

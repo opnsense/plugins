@@ -75,7 +75,7 @@ function show_track6_form($if)
       <div class="container-fluid">
         <div class="row">
   EOD;
-  print_alert_box(gettext("This component is End of Life and will be removed in OPNsense 27.6 (July 2027)."), 'danger');
+  print_alert_box(gettext("This component is End of Life and will be removed in OPNsense 27.6 (July 2027)."), 'warning');
   echo <<<EOD
           <section class="col-xs-12">
             <div class="tab-content content-box col-xs-12">
@@ -558,7 +558,7 @@ include("head.inc");
         <?php if (is_subsystem_dirty('staticmapsv6')): ?><p>
         <?php print_info_box_apply(gettext("The static mapping configuration has been changed") . ".<br />" . gettext("You must apply the changes in order for them to take effect."));?><br />
         <?php endif; ?>
-        <?php print_alert_box(gettext("This component is End of Life and will be removed in OPNsense 27.6 (July 2027)."), 'danger'); ?>
+        <?php print_alert_box(gettext("This component is End of Life and will be removed in OPNsense 27.6 (July 2027)."), 'warning'); ?>
         <section class="col-xs-12">
         <div class="tab-content content-box col-xs-12">
           <form method="post" name="iform" id="iform">
