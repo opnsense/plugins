@@ -30,6 +30,7 @@ import json
 import os
 import shutil
 import socket
+import ssl
 import threading
 import unittest
 import urllib.request
@@ -153,15 +154,19 @@ class SpeedtestTest(unittest.TestCase):
 
     def test_strict_redirects_and_opener(self):
         original = "https://speed.example.net/base/"
-        redirects = SPEEDTEST.SameOriginRedirectHandler(original)
+        redirects = SPEEDTEST.NoRedirectHandler()
         request = urllib.request.Request(original)
-        with self.assertRaisesRegex(SPEEDTEST.SpeedtestError, "original origin"):
+        with self.assertRaisesRegex(SPEEDTEST.SpeedtestError, "redirects are not permitted"):
             redirects.redirect_request(
                 request, mock.Mock(), 302, "Found", {}, "https://evil.example.net/"
             )
-        with self.assertRaisesRegex(SPEEDTEST.SpeedtestError, "original origin"):
+        with self.assertRaisesRegex(SPEEDTEST.SpeedtestError, "redirects are not permitted"):
             redirects.redirect_request(
                 request, mock.Mock(), 302, "Found", {}, "http://speed.example.net/"
+            )
+        with self.assertRaisesRegex(SPEEDTEST.SpeedtestError, "redirects are not permitted"):
+            redirects.redirect_request(
+                request, mock.Mock(), 302, "Found", {}, "https://speed.example.net/next"
             )
         opener = SPEEDTEST.strict_opener(original)
         proxy_handlers = [
@@ -179,6 +184,87 @@ class SpeedtestTest(unittest.TestCase):
         self.assertTrue(
             any(isinstance(handler, SPEEDTEST.RejectFTPHandler) for handler in opener.handlers)
         )
+
+    def test_https_handler_supports_appliance_connection_signature(self):
+        original = "https://speed.example.net/base/"
+        request = urllib.request.Request(original)
+        request.timeout = 5
+        constructed = {}
+
+        class StopBeforeNetwork(Exception):
+            pass
+
+        class ApplianceHTTPSConnection:
+            def __init__(self, host, address, timeout, context):
+                constructed.update(
+                    host=host,
+                    address=address,
+                    timeout=timeout,
+                    context=context,
+                )
+
+            def set_debuglevel(self, level):
+                pass
+
+            def request(self, *args, **kwargs):
+                raise StopBeforeNetwork()
+
+            def close(self):
+                pass
+
+        handler = SPEEDTEST.StrictHTTPSHandler(require_public=True)
+        with mock.patch.object(
+            SPEEDTEST, "PinnedHTTPSConnection", ApplianceHTTPSConnection
+        ), mock.patch.object(
+            SPEEDTEST,
+            "public_destination",
+            return_value=["8.8.8.8"],
+        ):
+            with self.assertRaises(StopBeforeNetwork):
+                handler.https_open(request)
+
+        self.assertEqual(constructed["host"], "speed.example.net")
+        self.assertEqual(constructed["address"], "8.8.8.8")
+        self.assertEqual(
+            constructed["context"].verify_mode,
+            ssl.CERT_REQUIRED,
+        )
+        self.assertTrue(constructed["context"].check_hostname)
+
+        insecure_context = mock.Mock(
+            verify_mode=ssl.CERT_NONE,
+            check_hostname=False,
+        )
+        with mock.patch.object(
+            SPEEDTEST.ssl, "create_default_context", return_value=insecure_context
+        ), mock.patch.object(handler, "do_open") as do_open:
+            with self.assertRaisesRegex(
+                SPEEDTEST.SpeedtestError, "certificate verification is unavailable"
+            ):
+                handler.https_open(request)
+        do_open.assert_not_called()
+
+    def test_pinned_https_connection_keeps_hostname_for_tls_sni(self):
+        connection = SPEEDTEST.PinnedHTTPSConnection(
+            "speed.example.net", "8.8.8.8", context=ssl.create_default_context()
+        )
+        raw_socket = mock.Mock()
+        tls_socket = mock.Mock()
+        context = mock.Mock()
+        context.wrap_socket.return_value = tls_socket
+        connection._context = context
+        with mock.patch.object(
+            SPEEDTEST.socket, "create_connection", return_value=raw_socket
+        ) as create_connection:
+            connection.connect()
+
+        create_connection.assert_called_once_with(
+            ("8.8.8.8", 443), connection.timeout, None
+        )
+        context.wrap_socket.assert_called_once_with(
+            raw_socket, server_hostname="speed.example.net"
+        )
+        self.assertIs(connection.sock, tls_socket)
 
     def test_custom_target_is_selected_from_config_memory(self):
         settings = SPEEDTEST.load_settings(str(RUNTIME / "missing.xml"))

@@ -38,6 +38,7 @@ import json
 import os
 import re
 import socket
+import ssl
 import statistics
 import sys
 import syslog
@@ -217,8 +218,9 @@ class PinnedHTTPConnection(http.client.HTTPConnection):
     def __init__(self, host, address, *args, **kwargs):
         self.pinned_address = address
         super().__init__(host, *args, **kwargs)
+        self._create_connection = self._create_pinned_connection
 
-    def _create_connection(self, address, timeout=None, source_address=None):
+    def _create_pinned_connection(self, address, timeout=None, source_address=None):
         return socket.create_connection(
             (self.pinned_address, address[1]), timeout, source_address
         )
@@ -228,8 +230,9 @@ class PinnedHTTPSConnection(http.client.HTTPSConnection):
     def __init__(self, host, address, *args, **kwargs):
         self.pinned_address = address
         super().__init__(host, *args, **kwargs)
+        self._create_connection = self._create_pinned_connection
 
-    def _create_connection(self, address, timeout=None, source_address=None):
+    def _create_pinned_connection(self, address, timeout=None, source_address=None):
         return socket.create_connection(
             (self.pinned_address, address[1]), timeout, source_address
         )
@@ -258,27 +261,19 @@ class StrictHTTPHandler(StrictTransport, urllib.request.HTTPHandler):
 class StrictHTTPSHandler(StrictTransport, urllib.request.HTTPSHandler):
     def https_open(self, request):
         connection_type = PinnedHTTPSConnection if self.require_public else http.client.HTTPSConnection
+        context = ssl.create_default_context()
+        if context.verify_mode != ssl.CERT_REQUIRED or not context.check_hostname:
+            raise SpeedtestError("TLS certificate verification is unavailable")
         return self.do_open(
             self.connection(request, connection_type),
             request,
-            context=__import__("ssl").create_default_context(),
-            check_hostname=True,
+            context=context,
         )
 
 
-class SameOriginRedirectHandler(urllib.request.HTTPRedirectHandler):
-    def __init__(self, original_url, require_public=False):
-        super().__init__()
-        self.original_origin = origin(original_url)
-        self.require_public = require_public
-
+class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, fp, code, msg, headers, newurl):
-        redirected = urllib.parse.urljoin(request.full_url, newurl)
-        if origin(redirected) != self.original_origin:
-            raise SpeedtestError("Redirect destination must use the original origin and scheme")
-        if self.require_public:
-            public_destination(redirected)
-        return super().redirect_request(request, fp, code, msg, headers, newurl)
+        raise SpeedtestError("HTTP redirects are not permitted")
 
 
 class RejectFTPHandler(urllib.request.FTPHandler):
@@ -302,7 +297,7 @@ def strict_opener(url, require_public=False):
         NoProxyHandler(),
         StrictHTTPHandler(require_public),
         StrictHTTPSHandler(require_public),
-        SameOriginRedirectHandler(url, require_public),
+        NoRedirectHandler(),
         RejectFTPHandler(),
     )
 

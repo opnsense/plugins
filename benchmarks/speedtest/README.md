@@ -43,11 +43,11 @@ firewall's public IP and HTTP request metadata. Provider-specific details are
 shown on the page before a run. Results remain in the local CSV history;
 Cloudflare result sharing and LibreSpeed telemetry are not enabled.
 
-The HTTP opener disables environment proxies and FTP, permits redirects only to
-the original scheme and origin, and checks public targets for global addresses.
+The HTTP opener disables environment proxies and FTP, rejects redirects, and
+checks public targets for global addresses.
 Public connections use the validated address while retaining the hostname for
 TLS verification. Intentionally configured private custom targets remain
-supported, but redirects from them are still same-origin only.
+supported.
 
 Measurements use a bounded synchronous request path: at maximum settings a run
 can spend 30 seconds discovering a catalog, 300 seconds on probes, 60 seconds
