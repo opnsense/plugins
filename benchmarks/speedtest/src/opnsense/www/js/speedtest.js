@@ -56,9 +56,18 @@
         };
     }
 
+    function targetHost(value) {
+        try {
+            return new URL(value).host;
+        } catch (error) {
+            return "";
+        }
+    }
+
     return {
         mbps: mbps,
         milliseconds: milliseconds,
-        progress: progress
+        progress: progress,
+        targetHost: targetHost
     };
 }));

@@ -39,3 +39,5 @@ assert.deepStrictEqual(
     view.progress(null),
     {state: "idle", percent: 0, message: "Ready", currentMbps: 0}
 );
+assert.strictEqual(view.targetHost("https://example.net:8443/path"), "example.net:8443");
+assert.strictEqual(view.targetHost("not a url"), "");

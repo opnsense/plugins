@@ -29,7 +29,10 @@ import importlib.util
 import json
 import os
 import shutil
+import socket
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -76,6 +79,7 @@ class SpeedtestTest(unittest.TestCase):
             "https://example.net\\evil",
         ):
             self.assertEqual(SPEEDTEST.normalize_http_url(value), "")
+        self.assertTrue(SPEEDTEST.normalize_http_url("http://[2606:4700:4700::1111]/"))
 
     def test_relative_endpoint_rejects_external_paths(self):
         self.assertEqual(
@@ -115,6 +119,66 @@ class SpeedtestTest(unittest.TestCase):
             {"id": "unsafe id/42", "server": "https://speed.example.net"}
         )
         self.assertEqual(duplicate_id["id"], "public-unsafe-id-42")
+        self.assertIsNone(
+            SPEEDTEST.normalize_librespeed_target(
+                {"id": "private", "server": "http://127.0.0.1/speedtest"}
+            )
+        )
+        self.assertIsNone(
+            SPEEDTEST.normalize_librespeed_target(
+                {"id": "link-local", "server": "http://169.254.10.1/speedtest"}
+            )
+        )
+
+    def test_public_addresses_must_all_be_global(self):
+        with mock.patch.object(
+            SPEEDTEST.socket,
+            "getaddrinfo",
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("203.0.113.20", 443))
+            ],
+        ):
+            with self.assertRaisesRegex(SPEEDTEST.SpeedtestError, "non-global"):
+                SPEEDTEST.public_address("speed.example", 443)
+        with mock.patch.object(
+            SPEEDTEST.socket,
+            "getaddrinfo",
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("8.8.8.8", 443))
+            ],
+        ):
+            self.assertEqual(
+                SPEEDTEST.public_address("speed.example", 443), ["8.8.8.8"]
+            )
+
+    def test_strict_redirects_and_opener(self):
+        original = "https://speed.example.net/base/"
+        redirects = SPEEDTEST.SameOriginRedirectHandler(original)
+        request = urllib.request.Request(original)
+        with self.assertRaisesRegex(SPEEDTEST.SpeedtestError, "original origin"):
+            redirects.redirect_request(
+                request, mock.Mock(), 302, "Found", {}, "https://evil.example.net/"
+            )
+        with self.assertRaisesRegex(SPEEDTEST.SpeedtestError, "original origin"):
+            redirects.redirect_request(
+                request, mock.Mock(), 302, "Found", {}, "http://speed.example.net/"
+            )
+        opener = SPEEDTEST.strict_opener(original)
+        proxy_handlers = [
+            handler
+            for handler in opener.handlers
+            if isinstance(handler, SPEEDTEST.NoProxyHandler)
+        ]
+        self.assertEqual(proxy_handlers[0].proxies, {})
+        self.assertFalse(
+            any(
+                type(handler) in (urllib.request.HTTPHandler, urllib.request.HTTPSHandler)
+                for handler in opener.handlers
+            )
+        )
+        self.assertTrue(
+            any(isinstance(handler, SPEEDTEST.RejectFTPHandler) for handler in opener.handlers)
+        )
 
     def test_custom_target_is_selected_from_config_memory(self):
         settings = SPEEDTEST.load_settings(str(RUNTIME / "missing.xml"))
@@ -151,6 +215,28 @@ class SpeedtestTest(unittest.TestCase):
         ):
             selected = SPEEDTEST.select_target(settings, "librespeed", "custom-test")
         self.assertEqual(selected["source"], "custom")
+
+    def test_selected_public_target_is_revalidated_before_use(self):
+        settings = SPEEDTEST.load_settings(str(RUNTIME / "missing.xml"))
+        public = {
+            "id": "public-test",
+            "provider": "librespeed",
+            "name": "Public",
+            "location": "",
+            "baseUrl": "https://private.example.net",
+            "downloadPath": "",
+            "uploadPath": "",
+            "pingPath": "",
+            "ipPath": "",
+            "source": "public",
+        }
+        with mock.patch.object(SPEEDTEST, "public_targets", return_value=[public]), mock.patch.object(
+            SPEEDTEST,
+            "public_destination",
+            side_effect=SPEEDTEST.SpeedtestError("Public target resolves to a non-global address"),
+        ):
+            with self.assertRaisesRegex(SPEEDTEST.SpeedtestError, "non-global"):
+                SPEEDTEST.select_target(settings, "librespeed", "auto")
 
     def test_config_loads_only_custom_targets(self):
         config = RUNTIME / "config.xml"
@@ -212,6 +298,26 @@ class SpeedtestTest(unittest.TestCase):
         with open(SPEEDTEST.HISTORY_FILE, newline="", encoding="utf-8") as stream:
             reader = csv.reader(stream)
             self.assertEqual(next(reader), list(SPEEDTEST.HISTORY_FIELDS))
+
+    def test_history_initialization_is_safe_for_concurrent_readers(self):
+        barrier = threading.Barrier(8)
+
+        def initialize():
+            barrier.wait()
+            SPEEDTEST.ensure_history()
+
+        threads = [threading.Thread(target=initialize) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        with open(SPEEDTEST.HISTORY_FILE, newline="", encoding="utf-8") as stream:
+            self.assertEqual(list(csv.reader(stream)), [list(SPEEDTEST.HISTORY_FIELDS)])
+
+    def test_syslog_values_remove_controls_and_bound_length(self):
+        value = SPEEDTEST.syslog_text("target\r\nname\x1b[31m" + "x" * 200, 24)
+        self.assertEqual(len(value), 24)
+        self.assertNotRegex(value, r"[\r\n\x1b\x00-\x1f\x7f]")
 
 
 if __name__ == "__main__":

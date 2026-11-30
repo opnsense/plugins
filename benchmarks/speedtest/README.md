@@ -24,6 +24,7 @@ The UI uses these endpoints:
 
 - `GET /api/speedtest/service/providers`
 - `GET /api/speedtest/service/targets/{provider}`
+- `POST /api/speedtest/service/refresh/{provider}`
 - `POST /api/speedtest/service/run`
 - `GET /api/speedtest/service/progress`
 - `GET /api/speedtest/service/results/{limit}`
@@ -42,6 +43,17 @@ firewall's public IP and HTTP request metadata. Provider-specific details are
 shown on the page before a run. Results remain in the local CSV history;
 Cloudflare result sharing and LibreSpeed telemetry are not enabled.
 
+The HTTP opener disables environment proxies and FTP, permits redirects only to
+the original scheme and origin, and checks public targets for global addresses.
+Public connections use the validated address while retaining the hostname for
+TLS verification. Intentionally configured private custom targets remain
+supported, but redirects from them are still same-origin only.
+
+Measurements use a bounded synchronous request path: at maximum settings a run
+can spend 30 seconds discovering a catalog, 300 seconds on probes, 60 seconds
+per transfer direction, and 30 seconds reading client information (480 seconds
+total). The controller allows 540 seconds to include processing overhead.
+
 ## Development
 
 Run focused tests with:
@@ -56,9 +68,3 @@ The first implementation was reduced and rewritten from
 `8689c2c004ba72dfe5bcf519942c4dc0bcfb0b58`,
 `net-mgmt/speedtest-community`. Bill Mcilhargey authored that prototype and the
 selected code remains BSD-2-Clause.
-
-## Screenshots
-
-![Overview and live progress](docs/screenshots/overview.png)
-
-![Automatic public and custom target selection](docs/screenshots/adaptive.png)

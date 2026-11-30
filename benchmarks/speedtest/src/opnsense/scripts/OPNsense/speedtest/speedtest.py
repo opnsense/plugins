@@ -31,9 +31,13 @@ import base64
 import csv
 import datetime
 import fcntl
+import functools
+import http.client
+import ipaddress
 import json
 import os
 import re
+import socket
 import statistics
 import sys
 import syslog
@@ -66,6 +70,9 @@ HISTORY_FIELDS = (
     "clientIp",
     "warnings",
 )
+# At maximum model settings: 30s catalog, 300s probes, two 60s transfers and
+# 30s client information.
+MAX_MEASUREMENT_SECONDS = 480
 
 
 class SpeedtestError(Exception):
@@ -158,7 +165,151 @@ def with_query(url, **values):
     )
 
 
-def open_request(url, timeout, data=None):
+def bounded_text(value, limit, default=""):
+    text = str(value or default)
+    text = re.sub(r"[\x00-\x1f\x7f]+", " ", text)
+    return text.strip()[:limit]
+
+
+def syslog_text(value, limit=120):
+    return bounded_text(value, limit, "unknown")
+
+
+def public_address(host, port):
+    if not host or len(host) > 253:
+        raise SpeedtestError("Public target hostname is invalid")
+    try:
+        addresses = socket.getaddrinfo(
+            host, port, family=socket.AF_UNSPEC, type=socket.SOCK_STREAM
+        )
+    except OSError as exc:
+        raise SpeedtestError("Unable to resolve public target host %s" % host) from exc
+    resolved = []
+    for address in addresses:
+        candidate = address[4][0]
+        try:
+            parsed = ipaddress.ip_address(candidate)
+        except ValueError:
+            continue
+        if not parsed.is_global:
+            raise SpeedtestError("Public target resolves to a non-global address")
+        if candidate not in resolved:
+            resolved.append(candidate)
+    if not resolved:
+        raise SpeedtestError("Public target did not resolve to a global address")
+    return resolved
+
+
+def public_destination(url):
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise SpeedtestError("Public target URL is invalid")
+    return public_address(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80))
+
+
+def origin(url):
+    parsed = urllib.parse.urlsplit(url)
+    default_port = 443 if parsed.scheme == "https" else 80
+    return parsed.scheme, (parsed.hostname or "").lower(), parsed.port or default_port
+
+
+class PinnedHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, host, address, *args, **kwargs):
+        self.pinned_address = address
+        super().__init__(host, *args, **kwargs)
+
+    def _create_connection(self, address, timeout=None, source_address=None):
+        return socket.create_connection(
+            (self.pinned_address, address[1]), timeout, source_address
+        )
+
+
+class PinnedHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, host, address, *args, **kwargs):
+        self.pinned_address = address
+        super().__init__(host, *args, **kwargs)
+
+    def _create_connection(self, address, timeout=None, source_address=None):
+        return socket.create_connection(
+            (self.pinned_address, address[1]), timeout, source_address
+        )
+
+
+class StrictTransport:
+    def __init__(self, require_public=False):
+        self.require_public = require_public
+        super().__init__()
+
+    def connection(self, request, connection_type):
+        if not self.require_public:
+            return connection_type
+        addresses = public_destination(request.full_url)
+        return functools.partial(connection_type, address=addresses[0])
+
+    def http_open(self, request):
+        connection_type = PinnedHTTPConnection if self.require_public else http.client.HTTPConnection
+        return self.do_open(self.connection(request, connection_type), request)
+
+
+class StrictHTTPHandler(StrictTransport, urllib.request.HTTPHandler):
+    pass
+
+
+class StrictHTTPSHandler(StrictTransport, urllib.request.HTTPSHandler):
+    def https_open(self, request):
+        connection_type = PinnedHTTPSConnection if self.require_public else http.client.HTTPSConnection
+        return self.do_open(
+            self.connection(request, connection_type),
+            request,
+            context=__import__("ssl").create_default_context(),
+            check_hostname=True,
+        )
+
+
+class SameOriginRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def __init__(self, original_url, require_public=False):
+        super().__init__()
+        self.original_origin = origin(original_url)
+        self.require_public = require_public
+
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        redirected = urllib.parse.urljoin(request.full_url, newurl)
+        if origin(redirected) != self.original_origin:
+            raise SpeedtestError("Redirect destination must use the original origin and scheme")
+        if self.require_public:
+            public_destination(redirected)
+        return super().redirect_request(request, fp, code, msg, headers, newurl)
+
+
+class RejectFTPHandler(urllib.request.FTPHandler):
+    def ftp_open(self, request):
+        raise SpeedtestError("FTP transport is not permitted")
+
+
+class NoProxyHandler(urllib.request.ProxyHandler):
+    def __init__(self):
+        super().__init__({})
+
+    def http_request(self, request):
+        request.remove_header("Proxy-authorization")
+        return request
+
+    https_request = http_request
+
+
+def strict_opener(url, require_public=False):
+    return urllib.request.build_opener(
+        NoProxyHandler(),
+        StrictHTTPHandler(require_public),
+        StrictHTTPSHandler(require_public),
+        SameOriginRedirectHandler(url, require_public),
+        RejectFTPHandler(),
+    )
+
+
+def open_request(url, timeout, data=None, require_public=False):
+    if not normalize_http_url(url, True):
+        raise SpeedtestError("Request URL is invalid")
     request = urllib.request.Request(
         url,
         data=data,
@@ -171,7 +322,16 @@ def open_request(url, timeout, data=None):
             "Content-Type": "application/octet-stream",
         },
     )
-    return urllib.request.build_opener().open(request, timeout=timeout)
+    return strict_opener(url, require_public).open(request, timeout=timeout)
+
+
+def open_target_request(target, url, timeout, data=None):
+    return open_request(
+        url,
+        timeout,
+        data=data,
+        require_public=target.get("source") in ("automatic", "public"),
+    )
 
 
 def write_json_atomic(path, payload, mode=0o640):
@@ -303,13 +463,13 @@ def load_settings(config_path=CONFIG_PATH):
             {
                 "id": "custom-" + node.attrib.get("uuid", ""),
                 "provider": provider,
-                "name": (node.findtext("name") or provider).strip(),
-                "location": (node.findtext("location") or "").strip(),
+                "name": bounded_text(node.findtext("name"), 160, provider),
+                "location": bounded_text(node.findtext("location"), 160),
                 "baseUrl": base_url,
-                "downloadPath": (node.findtext("downloadPath") or "").strip(),
-                "uploadPath": (node.findtext("uploadPath") or "").strip(),
-                "pingPath": (node.findtext("pingPath") or "").strip(),
-                "ipPath": (node.findtext("ipPath") or "").strip(),
+                "downloadPath": bounded_text(node.findtext("downloadPath"), 512),
+                "uploadPath": bounded_text(node.findtext("uploadPath"), 512),
+                "pingPath": bounded_text(node.findtext("pingPath"), 512),
+                "ipPath": bounded_text(node.findtext("ipPath"), 512),
                 "source": "custom",
             }
         )
@@ -317,7 +477,7 @@ def load_settings(config_path=CONFIG_PATH):
 
 
 def fetch_json(url, timeout):
-    with open_request(url, timeout) as response:
+    with open_request(url, timeout, require_public=True) as response:
         payload = response.read(4 * 1024 * 1024 + 1)
     if len(payload) > 4 * 1024 * 1024:
         raise SpeedtestError("Remote JSON response is too large")
@@ -325,17 +485,18 @@ def fetch_json(url, timeout):
 
 
 def cloudflare_target(settings):
+    official = origin(settings["cloudflareBaseUrl"]) == ("https", "speed.cloudflare.com", 443)
     return {
-        "id": "public-edge",
+        "id": "public-edge" if official else "operator-cloudflare-compatible",
         "provider": "cloudflare",
-        "name": "Automatic global edge",
-        "location": "DNS-routed",
+        "name": "Automatic global edge" if official else "Operator-managed endpoint",
+        "location": "DNS-routed" if official else "",
         "baseUrl": settings["cloudflareBaseUrl"],
         "downloadPath": "__down",
         "uploadPath": "__up",
         "pingPath": "__down",
         "ipPath": "cdn-cgi/trace",
-        "source": "automatic",
+        "source": "automatic" if official else "custom",
     }
 
 
@@ -344,6 +505,13 @@ def normalize_librespeed_target(item):
         return None
     base_url = normalize_http_url(item.get("server"))
     if not base_url:
+        return None
+    host = urllib.parse.urlsplit(base_url).hostname
+    try:
+        literal_address = ipaddress.ip_address(host)
+    except ValueError:
+        literal_address = None
+    if literal_address is not None and not literal_address.is_global:
         return None
     identifier = str(
         item.get("id")
@@ -360,13 +528,13 @@ def normalize_librespeed_target(item):
     return {
         "id": "public-" + identifier,
         "provider": "librespeed",
-        "name": str(item.get("name") or "LibreSpeed server"),
-        "location": str(item.get("location") or ""),
+        "name": bounded_text(item.get("name"), 160, "LibreSpeed server"),
+        "location": bounded_text(item.get("location"), 160),
         "baseUrl": base_url,
-        "downloadPath": str(item.get("dlURL") or "backend/garbage.php"),
-        "uploadPath": str(item.get("ulURL") or "backend/empty.php"),
-        "pingPath": str(item.get("pingURL") or "backend/empty.php"),
-        "ipPath": str(item.get("getIpURL") or "backend/getIP.php"),
+        "downloadPath": bounded_text(item.get("dlURL"), 512, "backend/garbage.php"),
+        "uploadPath": bounded_text(item.get("ulURL"), 512, "backend/empty.php"),
+        "pingPath": bounded_text(item.get("pingURL"), 512, "backend/empty.php"),
+        "ipPath": bounded_text(item.get("getIpURL"), 512, "backend/getIP.php"),
         "source": "public",
     }
 
@@ -426,9 +594,14 @@ def provider_targets(settings, provider):
 def select_target(settings, provider, target_id):
     targets = provider_targets(settings, provider)
     if not target_id or target_id == "auto":
-        return targets[0]
+        target = targets[0]
+        if target.get("source") in ("automatic", "public"):
+            public_destination(target["baseUrl"])
+        return target
     for target in targets:
         if target["id"] == target_id:
+            if target.get("source") in ("automatic", "public"):
+                public_destination(target["baseUrl"])
             return target
     raise SpeedtestError("The selected target is not available")
 
@@ -439,7 +612,11 @@ def measure_latency(target, settings):
     for index in range(settings["pingSamples"]):
         started = time.perf_counter()
         try:
-            with open_request(with_query(url, r="%s-%d" % (time.time_ns(), index)), settings["timeout"]) as response:
+            with open_target_request(
+                target,
+                with_query(url, r="%s-%d" % (time.time_ns(), index)),
+                settings["timeout"],
+            ) as response:
                 response.read(1)
         except Exception as exc:
             raise SpeedtestError("Latency probe failed: %s" % exc) from exc
@@ -474,7 +651,8 @@ def transfer(target, settings, direction, progress):
                     else:
                         values["ckSize"] = 32
                     url = with_query(path, **values)
-                    with open_request(
+                    with open_target_request(
+                        target,
                         url, min(settings["timeout"], max(1, deadline - time.perf_counter() + 1))
                     ) as response:
                         while time.perf_counter() < deadline:
@@ -501,9 +679,10 @@ def transfer(target, settings, direction, progress):
                     path = relative_endpoint(target["baseUrl"], target["uploadPath"])
                     body = payload[:size]
                     request_started = time.perf_counter()
-                    with open_request(
+                    with open_target_request(
+                        target,
                         with_query(path, r="%s-%d" % (time.time_ns(), stream_id)),
-                        max(settings["timeout"], 8),
+                        min(settings["timeout"], max(1, deadline - time.perf_counter() + 1)),
                         data=body,
                     ) as response:
                         response.read(4096)
@@ -545,7 +724,9 @@ def trace_client(target, settings):
         return ""
     try:
         url = relative_endpoint(target["baseUrl"], target["ipPath"])
-        with open_request(with_query(url, r=time.time_ns()), settings["timeout"]) as response:
+        with open_target_request(
+            target, with_query(url, r=time.time_ns()), settings["timeout"]
+        ) as response:
             content = response.read(16384).decode("utf-8", "replace")
         if target["provider"] == "cloudflare":
             for line in content.splitlines():
@@ -627,11 +808,14 @@ def measure(settings, provider, target_id):
 
 def ensure_history():
     os.makedirs(STATE_DIR, mode=0o750, exist_ok=True)
-    if os.path.exists(HISTORY_FILE):
-        return
-    with open(HISTORY_FILE, "x", newline="", encoding="utf-8") as stream:
+    with open(HISTORY_FILE, "a+", newline="", encoding="utf-8") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
         os.chmod(HISTORY_FILE, 0o640)
-        csv.DictWriter(stream, fieldnames=HISTORY_FIELDS).writeheader()
+        stream.seek(0, os.SEEK_END)
+        if stream.tell() == 0:
+            csv.DictWriter(stream, fieldnames=HISTORY_FIELDS).writeheader()
+            stream.flush()
+            os.fsync(stream.fileno())
 
 
 def serialise_history_row(result):
@@ -683,14 +867,20 @@ def statistics_result():
 
 def clear_history():
     os.makedirs(STATE_DIR, mode=0o750, exist_ok=True)
-    with open(HISTORY_FILE, "w", newline="", encoding="utf-8") as stream:
+    with open(HISTORY_FILE, "a+", newline="", encoding="utf-8") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX)
+        os.chmod(HISTORY_FILE, 0o640)
+        stream.seek(0)
+        stream.truncate()
         csv.DictWriter(stream, fieldnames=HISTORY_FIELDS).writeheader()
+        stream.flush()
+        os.fsync(stream.fileno())
 
 
 def csv_export():
     ensure_history()
     with open(HISTORY_FILE, "r", encoding="utf-8") as stream:
+        fcntl.flock(stream, fcntl.LOCK_SH)
         return base64.b64encode(stream.read().encode("utf-8")).decode("ascii")
 
 
@@ -761,8 +951,8 @@ def command(argv):
             syslog.LOG_NOTICE,
             "measurement complete provider=%s target=%s download=%.2f upload=%.2f latency=%.2f"
             % (
-                result["provider"],
-                result["target"],
+                syslog_text(result["provider"], 32),
+                syslog_text(result["target"], 120),
                 result["downloadMbps"],
                 result["uploadMbps"],
                 result["latencyMs"],
@@ -777,7 +967,7 @@ def main():
     try:
         print(json.dumps(command(sys.argv), separators=(",", ":")))
     except Exception as exc:
-        syslog.syslog(syslog.LOG_ERR, "measurement failed error=%s" % exc)
+        syslog.syslog(syslog.LOG_ERR, "measurement failed error=%s" % syslog_text(exc, 240))
         print(json.dumps({"error": str(exc)}, separators=(",", ":")))
 
 

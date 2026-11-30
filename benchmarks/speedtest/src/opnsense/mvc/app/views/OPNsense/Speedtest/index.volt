@@ -29,6 +29,7 @@
 $(document).ready(function () {
     "use strict";
     const providers = new Map();
+    const targets = new Map();
     let pollTimer = null;
     let measurementActive = false;
     let selectedProvider = "cloudflare";
@@ -73,13 +74,30 @@ $(document).ready(function () {
         loadTargets();
     }
 
-    function renderPolicy(id) {
+    function renderPolicy(id, target) {
         const provider = providers.get(id);
         const container = $("#provider-policy").empty();
         if (!provider) {
             return;
         }
-        $("<h4/>").text(provider.label + " data disclosure").appendTo(container);
+        if (target) {
+            const host = OPNsenseSpeedtest.targetHost(target.baseUrl);
+            const endpoint = host ? target.name + " (" + host + ")" : target.name;
+            if (target.source === "custom") {
+                $("<h4/>").text("{{ lang._('Operator-managed endpoint disclosure') }}")
+                    .appendTo(container);
+                $("<p/>").text(
+                    "{{ lang._('Selected endpoint:') }} " + endpoint
+                ).appendTo(container);
+                $("<p/>").text(
+                    "{{ lang._('This is an operator-managed custom target. Its operator controls the endpoint, data handling and infrastructure; it is not represented as infrastructure operated by Cloudflare or the LibreSpeed project.') }}"
+                ).appendTo(container);
+                return;
+            }
+            $("<p/>").text("{{ lang._('Selected endpoint:') }} " + endpoint)
+                .appendTo(container);
+        }
+        $("<h4/>").text(provider.label + " {{ lang._('data disclosure') }}").appendTo(container);
         $("<p/>").text(provider.dataDisclosure).appendTo(container);
         $("<p/>").text(provider.policyNote).appendTo(container);
         const links = $("<p/>").appendTo(container);
@@ -102,13 +120,20 @@ $(document).ready(function () {
 
     function loadTargets() {
         selectedProvider = $("#run-provider").val();
+        const requestedProvider = selectedProvider;
+        const previousTarget = $("#run-target").val();
+        targets.clear();
         renderPolicy(selectedProvider);
         $("#run-target").prop("disabled", true).empty().append(
             $("<option/>").val("auto").text("{{ lang._('Automatic or lowest listed target') }}")
-        );
+        ).selectpicker("refresh");
         ajaxGet("/api/speedtest/service/targets/" + selectedProvider, {}, function (data) {
             if (!Array.isArray(data)) {
                 showError(data);
+                $("#run-target").prop("disabled", false).selectpicker("refresh");
+                return;
+            }
+            if (selectedProvider !== requestedProvider) {
                 return;
             }
             data.forEach(function (target) {
@@ -117,9 +142,20 @@ $(document).ready(function () {
                     label += " — " + target.location;
                 }
                 label += target.source === "custom" ? " (custom)" : "";
+                targets.set(target.id, target);
                 $("#run-target").append($("<option/>").val(target.id).text(label));
             });
+            if (previousTarget && targets.has(previousTarget)) {
+                $("#run-target").val(previousTarget);
+            } else {
+                $("#run-target").val("auto");
+            }
+            renderPolicy(
+                requestedProvider,
+                targets.get($("#run-target").val()) || data[0]
+            );
             $("#run-target").prop("disabled", false);
+            $("#run-target").selectpicker("refresh");
         });
     }
 
@@ -175,6 +211,12 @@ $(document).ready(function () {
     }
 
     $("#run-provider").on("change", loadTargets);
+    $("#run-target").on("change", function () {
+        renderPolicy(
+            selectedProvider,
+            targets.get($(this).val()) || targets.values().next().value
+        );
+    });
     $("#btn-refresh-targets").on("click", function () {
         ajaxCall(
             "/api/speedtest/service/refresh/" + selectedProvider,

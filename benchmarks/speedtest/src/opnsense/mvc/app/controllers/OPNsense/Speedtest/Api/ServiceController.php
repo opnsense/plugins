@@ -71,7 +71,8 @@ class ServiceController extends ApiControllerBase
             return ['error' => gettext('Invalid provider or target')];
         }
         $payload = base64_encode(json_encode(['provider' => $provider, 'target' => $target]));
-        return $this->backendJson('speedtest run', [$payload], 120);
+        // Maximum configured catalog/probe/transfer/client-info work is 480s.
+        return $this->backendJson('speedtest run', [$payload], 540);
     }
 
     public function progressAction()

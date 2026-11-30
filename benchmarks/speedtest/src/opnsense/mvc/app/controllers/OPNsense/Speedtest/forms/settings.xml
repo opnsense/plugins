@@ -46,5 +46,6 @@
         <id>speedtest.timeout</id>
         <label>Request timeout (seconds)</label>
         <type>text</type>
+        <help>The synchronous run path is bounded to 540 seconds at maximum settings.</help>
     </field>
 </form>
