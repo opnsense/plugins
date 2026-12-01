@@ -96,7 +96,7 @@ class AccountsController extends ApiMutableModelControllerBase
             return $result;
         }
         $general = $this->getModel()->general;
-        if (empty((string)$general->enabled) || (string)$general->backend != 'opnsense') {
+        if (empty((string)$general->enabled) || \OPNsense\DynDNS\DynDNS::BACKEND != 'opnsense') {
             throw new UserException(gettext('Force refresh requires the native backend to be enabled.'));
         }
         // reset while the service is stopped, so it can't write its previous state back in between

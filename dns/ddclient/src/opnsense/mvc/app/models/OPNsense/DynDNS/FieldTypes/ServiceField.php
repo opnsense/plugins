@@ -39,7 +39,7 @@ class ServiceField extends BaseListField
     {
         if (empty(self::$internalCacheOptionList)) {
             // request supported services from backend
-            if ((string)$this->getParentModel()->general->backend == 'opnsense') {
+            if (\OPNsense\DynDNS\DynDNS::BACKEND == 'opnsense') {
                 $supported = json_decode((new Backend())->configdRun("ddclient opnbackend supported"), true);
                 if (!empty($supported)) {
                     self::$internalCacheOptionList = $supported;
@@ -56,7 +56,7 @@ class ServiceField extends BaseListField
      */
     public function setOptionValues($data)
     {
-        if (!empty(self::$internalCacheOptionList) || (string)$this->getParentModel()->general->backend == 'opnsense') {
+        if (!empty(self::$internalCacheOptionList) || \OPNsense\DynDNS\DynDNS::BACKEND == 'opnsense') {
             return;
         }
         if (is_array($data)) {

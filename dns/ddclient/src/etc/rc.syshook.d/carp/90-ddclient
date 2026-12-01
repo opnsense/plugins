@@ -74,7 +74,7 @@ if (empty($ifkeys)) {
 }
 
 $mdl = new DynDNS();
-if (!$mdl->general->enabled->isEqual('1') || !$mdl->general->backend->isEqual('opnsense')) {
+if (!$mdl->general->enabled->isEqual('1') || DynDNS::BACKEND != 'opnsense') {
     exit(0);
 }
 

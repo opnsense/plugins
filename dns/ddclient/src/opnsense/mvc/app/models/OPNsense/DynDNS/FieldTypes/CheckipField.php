@@ -42,7 +42,7 @@ class CheckipField extends BaseListField
             return;
         }
         if (is_array($data)) {
-            $opn_backend = (string)$this->getParentModel()->general->backend == 'opnsense';
+            $opn_backend = \OPNsense\DynDNS\DynDNS::BACKEND == 'opnsense';
             foreach ($data as $key => $value) {
                 self::$internalCacheOptionList[$key] = gettext($value);
             }
