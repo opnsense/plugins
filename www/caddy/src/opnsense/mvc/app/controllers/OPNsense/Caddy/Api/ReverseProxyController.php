@@ -121,21 +121,39 @@ class ReverseProxyController extends ApiMutableModelControllerBase
     }
 
     /**
-     * Search a grid in sort_order, matching every field except the sort key.
+     * Key of a domain or subdomain: labels from the right, as DNS orders names, each ended by "!",
+     * which sorts below any character of a name. "*" becomes "." and a port gets "-": both sort
+     * after the "," sortedBy() appends to a key but before a label, so "example.com" comes first,
+     * then "example.com:8443", "*.example.com" and "app.example.com".
      */
-    private function searchSorted(string $path): array
+    private static function nameKey($node): string
     {
-        // fields of the first item, as searchBase() collects them
-        $fields = null;
-        foreach ($this->getModel()->getNodeByReference($path)->iterateItems() as $item) {
-            $reflen = strlen($item->__reference) + 1;
-            $fields = [];
-            foreach (array_keys($item->getFlatNodes()) as $key) {
-                $fields[] = substr($key, $reflen);
-            }
-            $fields = array_values(array_diff($fields, ['sort_order']));
-            break;
+        $key = '';
+        foreach (array_reverse(explode('.', rtrim((string)$node?->FromDomain, '.'))) as $label) {
+            $key .= ($label == '*' ? '.' : $label) . '!';
         }
+        $port = (string)$node?->FromPort;
+        return $key . ($port !== '' ? '-' . $port . '!' : '');
+    }
+
+    /**
+     * Key of the item a relation points to, with its uuid to keep items of the same name apart.
+     */
+    private static function relationKey($grid, string $uuid): string
+    {
+        return self::nameKey($grid->getChild($uuid)) . '!' . $uuid . '!';
+    }
+
+    /**
+     * Search a grid in the sort_order $key returns, matching every field except the sort key.
+     */
+    private function searchSorted(string $path, callable $key): array
+    {
+        $grid = $this->getModel()->getNodeByReference($path);
+        foreach ($grid->iterateItems() as $item) {
+            $item->sort_order = $key($item);
+        }
+        $fields = array_diff(array_keys(iterator_to_array($grid->getTemplateNode()->iterateItems())), ['sort_order']);
         return $this->searchBase($path, $fields, 'sort_order', $this->buildFilterFunction());
     }
 
@@ -143,7 +161,7 @@ class ReverseProxyController extends ApiMutableModelControllerBase
 
     public function searchReverseProxyAction()
     {
-        return $this->searchSorted('reverseproxy.reverse');
+        return $this->searchSorted('reverseproxy.reverse', fn($node) => self::nameKey($node));
     }
 
     public function setReverseProxyAction($uuid)
@@ -176,7 +194,12 @@ class ReverseProxyController extends ApiMutableModelControllerBase
 
     public function searchSubdomainAction()
     {
-        return $this->searchSorted('reverseproxy.subdomain');
+        // below their domain, then by subdomain
+        $proxy = $this->getModel()->reverseproxy;
+        return $this->searchSorted(
+            'reverseproxy.subdomain',
+            fn($node) => self::relationKey($proxy->reverse, (string)$node->reverse) . self::nameKey($node)
+        );
     }
 
     public function setSubdomainAction($uuid)
@@ -209,7 +232,13 @@ class ReverseProxyController extends ApiMutableModelControllerBase
 
     public function searchHandleAction()
     {
-        return $this->searchSorted('reverseproxy.handle');
+        // below their domain, then by subdomain and path
+        $proxy = $this->getModel()->reverseproxy;
+        return $this->searchSorted(
+            'reverseproxy.handle',
+            fn($node) => self::relationKey($proxy->reverse, (string)$node->reverse) .
+                self::relationKey($proxy->subdomain, (string)$node->subdomain) . $node->HandlePath . '!'
+        );
     }
 
     public function setHandleAction($uuid)

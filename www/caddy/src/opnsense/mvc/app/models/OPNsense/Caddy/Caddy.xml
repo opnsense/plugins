@@ -184,7 +184,7 @@
             </CopyHeaders>
         </general>
         <reverseproxy>
-            <reverse type=".\ReverseProxyField">
+            <reverse type="ArrayField">
                 <enabled type="BooleanField">
                     <Default>1</Default>
                     <Required>Y</Required>
@@ -251,7 +251,7 @@
                     <Multiple>Y</Multiple>
                 </ClientAuthTrustPool>
             </reverse>
-            <subdomain type=".\ReverseProxyField">
+            <subdomain type="ArrayField">
                 <enabled type="BooleanField">
                     <Default>1</Default>
                     <Required>Y</Required>
@@ -313,7 +313,7 @@
                     <Multiple>Y</Multiple>
                 </ClientAuthTrustPool>
             </subdomain>
-            <handle type=".\ReverseProxyField">
+            <handle type="ArrayField">
                 <enabled type="BooleanField">
                     <Default>1</Default>
                     <Required>Y</Required>
