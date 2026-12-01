@@ -3,6 +3,10 @@ This plugin offers dynamic DNS capabilities using the native backend.
 Plugin Changelog
 ================
 
+2.0
+
+* Backends were split into two plugins, os-ddclient (legacy) and os-dyndns (native)
+
 1.34
 
 * Add Ionos IPv4 and IPv6 support (contributed by Clemens Hardewig)
