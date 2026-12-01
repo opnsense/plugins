@@ -160,3 +160,7 @@ Plugin Changelog
 * Add use interface as IP source
 * Fix ip6only.me (contributed by Robin Mueller)
 * Fix uppercase use in usernames
+
+1.0
+
+* Initial release
