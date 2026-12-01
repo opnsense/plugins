@@ -28,6 +28,10 @@
         <label>Subdomain</label>
         <type>text</type>
         <help>Enter a subdomain. For example, "opn.example.com" if the wildcard domain is "*.example.com". All subdomains use the same ports and protocols as their parent wildcard domain.</help>
+        <grid_view>
+            <column-id>sort_order</column-id>
+            <formatter>from_domain</formatter>
+        </grid_view>
     </field>
     <field>
         <id>subdomain.DynDns</id>

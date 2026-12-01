@@ -21,6 +21,8 @@
         <help>Select a domain to handle.</help>
         <grid_view>
             <visible>false</visible>
+            <column-id>sort_order</column-id>
+            <formatter>handle_domain</formatter>
         </grid_view>
     </field>
     <field>

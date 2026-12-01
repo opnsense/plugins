@@ -120,11 +120,30 @@ class ReverseProxyController extends ApiMutableModelControllerBase
         };
     }
 
+    /**
+     * Search a grid in sort_order, matching every field except the sort key.
+     */
+    private function searchSorted(string $path): array
+    {
+        // fields of the first item, as searchBase() collects them
+        $fields = null;
+        foreach ($this->getModel()->getNodeByReference($path)->iterateItems() as $item) {
+            $reflen = strlen($item->__reference) + 1;
+            $fields = [];
+            foreach (array_keys($item->getFlatNodes()) as $key) {
+                $fields[] = substr($key, $reflen);
+            }
+            $fields = array_values(array_diff($fields, ['sort_order']));
+            break;
+        }
+        return $this->searchBase($path, $fields, 'sort_order', $this->buildFilterFunction());
+    }
+
     // ReverseProxy Section
 
     public function searchReverseProxyAction()
     {
-        return $this->searchBase('reverseproxy.reverse', null, null, $this->buildFilterFunction());
+        return $this->searchSorted('reverseproxy.reverse');
     }
 
     public function setReverseProxyAction($uuid)
@@ -157,7 +176,7 @@ class ReverseProxyController extends ApiMutableModelControllerBase
 
     public function searchSubdomainAction()
     {
-        return $this->searchBase('reverseproxy.subdomain', null, null, $this->buildFilterFunction());
+        return $this->searchSorted('reverseproxy.subdomain');
     }
 
     public function setSubdomainAction($uuid)
@@ -190,7 +209,7 @@ class ReverseProxyController extends ApiMutableModelControllerBase
 
     public function searchHandleAction()
     {
-        return $this->searchBase('reverseproxy.handle', null, null, $this->buildFilterFunction());
+        return $this->searchSorted('reverseproxy.handle');
     }
 
     public function setHandleAction($uuid)

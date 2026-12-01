@@ -179,6 +179,9 @@
                                             return labels.domain;
                                         }
                                     },
+                                    sort_order: function (column) {
+                                        return grid_id === "subdomain" ? labels.subdomain : labels.domain;
+                                    },
                                     reverse: function (column) {
                                         return labels.domain;
                                     },
@@ -193,6 +196,9 @@
                                             (row["FromDomain"] || "") +
                                             (row["FromPort"] ? `:${row["FromPort"]}` : "")
                                         );
+                                    },
+                                    handle_domain: function (column, row) {
+                                        return row["%reverse"] ?? row["reverse"];
                                     },
                                     to_domain: function (column, row) {
                                         return (
