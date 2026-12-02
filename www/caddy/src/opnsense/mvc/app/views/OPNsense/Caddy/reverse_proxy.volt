@@ -219,7 +219,7 @@
                         const header = $("#" + grid_id + "-header");
                         const $actionBar = header.find('.actionBar');
                         if ($actionBar.length) {
-                            $('#add_filter_container').detach().insertAfter($actionBar.find('.search')).show();
+                            $('#add_filter_container').detach().insertBefore($actionBar.find('.search')).show();
                         }
                     }
 
@@ -374,14 +374,26 @@
     }
     #add_filter_container {
         display: flex;
-        gap: 8px;
+        flex-wrap: nowrap;
+        gap: 0;
+        float: none !important;
+        flex: 1 1 150px;
+        min-width: 0;
+        max-width: 400px;
+    }
+    #reverseFilterClear {
+        flex: 0 0 auto;
+        width: auto;
+    }
+    #add_filter_container .bootstrap-select {
+        flex: 1 1 auto;
+        min-width: 0;
     }
     @media (max-width: 1024px) {
-        #reverseFilterClear {
+        #add_filter_container {
             flex: 1 1 100%;
-        }
-        #reverseFilter {
-            flex: 1 1 100%;
+            max-width: 100%;
+            margin: 0;
         }
     }
 
@@ -391,7 +403,7 @@
     <button type="button" id="reverseFilterClear" class="btn btn-default" title="{{ lang._('Clear Selection') }}">
         <i id="reverseFilterIcon" class="fa fa-fw fa-filter"></i>
     </button>
-    <select id="reverseFilter" class="selectpicker form-control" multiple data-live-search="true" data-width="200px" data-size="10" data-container="body" title="{{ lang._('Filter by Domain') }}">
+    <select id="reverseFilter" class="selectpicker form-control" multiple data-live-search="true" data-size="10" data-container="body" title="{{ lang._('Filter by Domain') }}">
     </select>
 </div>
 
