@@ -3,6 +3,7 @@
     "product_arch": "%%PLUGIN_ARCH%%",
     "product_conflicts": "%%PLUGIN_CONFLICTS%%",
     "product_email": "%%PLUGIN_MAINTAINER%%",
+    "product_fingerprint": "%%PLUGIN_HASH%%:%%PLUGIN_TREE%%",
     "product_hash": "%%PLUGIN_HASH%%",
     "product_id": "%%PLUGIN_PKGNAME%%",
     "product_name": "%%PLUGIN_NAME%%",
