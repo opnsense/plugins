@@ -262,11 +262,11 @@ class ReverseProxyController extends ApiMutableModelControllerBase
                 && !empty(trim($postData['basicauth']['basicauthpass']))
             ) {
                 $plainPassword = $postData['basicauth']['basicauthpass'];
-                $algorithm = $postData['basicauth']['hash_algorithm'];
-                $hashedPassword = password_hash(
-                    $plainPassword,
-                    $algorithm === 'bcrypt' ? PASSWORD_BCRYPT : PASSWORD_ARGON2ID
-                );
+                $hashedPassword = match ($postData['basicauth']['hash_algorithm'] ?? '') {
+                    'bcrypt' => password_hash($plainPassword, PASSWORD_BCRYPT),
+                    'argon2id' => password_hash($plainPassword, PASSWORD_ARGON2ID),
+                    default => ''
+                };
                 $_POST['basicauth']['basicauthpass'] = $hashedPassword;
             }
         }
@@ -283,11 +283,11 @@ class ReverseProxyController extends ApiMutableModelControllerBase
                 && !empty(trim($postData['basicauth']['basicauthpass']))
             ) {
                 $plainPassword = $postData['basicauth']['basicauthpass'];
-                $algorithm = $postData['basicauth']['hash_algorithm'];
-                $hashedPassword = password_hash(
-                    $plainPassword,
-                    $algorithm === 'bcrypt' ? PASSWORD_BCRYPT : PASSWORD_ARGON2ID
-                );
+                $hashedPassword = match ($postData['basicauth']['hash_algorithm'] ?? '') {
+                    'bcrypt' => password_hash($plainPassword, PASSWORD_BCRYPT),
+                    'argon2id' => password_hash($plainPassword, PASSWORD_ARGON2ID),
+                    default => ''
+                };
                 $_POST['basicauth']['basicauthpass'] = $hashedPassword;
             }
         }
