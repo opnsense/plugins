@@ -281,13 +281,24 @@
 
 {% endif %}
 
-        $("#handle\\.HttpTls, #handle\\.HandleDirective, #reverse\\.DisableTls, #layer4\\.Matchers, #layer4\\.Type, #layer4\\.TerminateTls").on("keyup change", function () {
+        $([
+            "#handle\\.HttpTls",
+            "#handle\\.HandleDirective",
+            "#reverse\\.DisableTls",
+            "#layer4\\.Matchers",
+            "#layer4\\.Type",
+            "#layer4\\.TerminateTls",
+            "#header\\.HeaderUpDown",
+            "#header\\.HeaderType",
+        ].join(", ")).on("keyup change", function () {
             const http_tls = String($("#handle\\.HttpTls").val() || "")
             const handle_directive = String($("#handle\\.HandleDirective").val() || "")
             const disable_tls = String($("#reverse\\.DisableTls").val() || "")
             const layer4_matchers = String($("#layer4\\.Matchers").val() || "")
             const layer4_type = String($("#layer4\\.Type").val() || "")
             const layer4_terminate_tls = $("#layer4\\.TerminateTls").is(":checked");
+            const header_directive = String($("#header\\.HeaderUpDown").val() || "");
+            const header_type = String($("#header\\.HeaderType").val() || "");
 
             const styleVisibility = [
                 {
@@ -317,6 +328,14 @@
                 {
                     class: "style_terminate_tls",
                     visible: layer4_terminate_tls
+                },
+                {
+                    class: "style_header_response",
+                    visible: header_directive === "header" && !header_type.startsWith("-")
+                },
+                {
+                    class: "style_header_value",
+                    visible: !header_type.startsWith("-")
                 },
             ];
 
