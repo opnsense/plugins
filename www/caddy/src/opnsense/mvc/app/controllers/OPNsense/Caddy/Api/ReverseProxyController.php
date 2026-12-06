@@ -262,9 +262,7 @@ class ReverseProxyController extends ApiMutableModelControllerBase
                 && !empty(trim($postData['basicauth']['basicauthpass']))
             ) {
                 $plainPassword = $postData['basicauth']['basicauthpass'];
-                $user = $this->getModel()->getNodeByReference('reverseproxy.basicauth.' . $uuid);
-                $algorithm = $postData['basicauth']['hash_algorithm'] ??
-                    ($user ? $user->hash_algorithm->getValue() : 'bcrypt');
+                $algorithm = $postData['basicauth']['hash_algorithm'];
                 $hashedPassword = password_hash(
                     $plainPassword,
                     $algorithm === 'bcrypt' ? PASSWORD_BCRYPT : PASSWORD_ARGON2ID
@@ -285,7 +283,7 @@ class ReverseProxyController extends ApiMutableModelControllerBase
                 && !empty(trim($postData['basicauth']['basicauthpass']))
             ) {
                 $plainPassword = $postData['basicauth']['basicauthpass'];
-                $algorithm = $postData['basicauth']['hash_algorithm'] ?? 'bcrypt';
+                $algorithm = $postData['basicauth']['hash_algorithm'];
                 $hashedPassword = password_hash(
                     $plainPassword,
                     $algorithm === 'bcrypt' ? PASSWORD_BCRYPT : PASSWORD_ARGON2ID
