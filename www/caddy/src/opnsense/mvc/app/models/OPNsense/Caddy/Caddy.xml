@@ -1,7 +1,7 @@
 <model>
     <mount>//OPNsense/caddy</mount>
     <description>Caddy Reverse Proxy</description>
-    <version>1.4.0</version>
+    <version>1.4.1</version>
     <items>
         <general>
             <enabled type="BooleanField">
@@ -564,6 +564,14 @@
                     <Mask>/^([0-9a-zA-Z]{2,72})$/u</Mask>
                     <ValidationMessage>A user name must only contain numbers and letters and must be between 2 and 72 characters.</ValidationMessage>
                 </basicauthuser>
+                <hash_algorithm type="OptionField">
+                    <Default>bcrypt</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <argon2id>Argon2id</argon2id>
+                        <bcrypt>bcrypt</bcrypt>
+                    </OptionValues>
+                </hash_algorithm>
                 <basicauthpass type="UpdateOnlyTextField">
                     <Required>Y</Required>
                 </basicauthpass>

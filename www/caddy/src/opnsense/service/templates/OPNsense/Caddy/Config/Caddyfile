@@ -589,7 +589,7 @@ http://{{ domain }} {
 #}
 {% macro render_basic_auth(basicauth_uuids) %}
     {% if basicauth_uuids %}
-    basic_auth {
+    basic_auth {{ helpers.getUUID(basicauth_uuids.split(',') | first).hash_algorithm }} {
         {% for uuid in basicauth_uuids.split(',') %}
             {% set basicauth = helpers.getUUID(uuid) %}
             {% if basicauth %}

@@ -365,6 +365,25 @@ class Caddy extends BaseModel
         }
     }
 
+    private function checkBasicAuth($messages)
+    {
+        foreach ($this->reverseproxy->basicauth->iterateItems() as $user) {
+            if ($user->isFieldChanged()) {
+                $key = $user->__reference;
+                $initialPassword = $user->basicauthpass->getInitialValue();
+                if (
+                    $user->basicauthpass->isEqual($initialPassword) &&
+                    !$user->hash_algorithm->isEqual(password_get_info($initialPassword)['algoName'])
+                ) {
+                    $messages->appendMessage(new Message(
+                        gettext('Enter a password when changing the hash algorithm.'),
+                        $key . ".basicauthpass"
+                    ));
+                }
+            }
+        }
+    }
+
     // Perform the actual validation
     public function performValidation($validateFullModel = false)
     {
@@ -375,6 +394,7 @@ class Caddy extends BaseModel
         $this->checkSuperuserPorts($messages);
         $this->checkLayer4Matchers($messages);
         $this->checkHeaders($messages);
+        $this->checkBasicAuth($messages);
 
         return $messages;
     }
