@@ -333,6 +333,12 @@ class Caddy extends BaseModel
         foreach ($this->reverseproxy->header->iterateItems() as $header) {
             if ($header->isFieldChanged()) {
                 $key = $header->__reference;
+                if (!$header->HeaderUpDown->isEqual($header->HeaderUpDown->getInitialValue())) {
+                    $messages->appendMessage(new Message(
+                        gettext('The directive of an existing header cannot be changed.'),
+                        $key . ".HeaderUpDown"
+                    ));
+                }
                 if ($header->HeaderDefer->isEqual('1') && !$header->HeaderUpDown->isEqual('header')) {
                     $messages->appendMessage(new Message(
                         gettext('Defer is only supported for client response headers.'),
