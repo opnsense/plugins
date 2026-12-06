@@ -373,22 +373,27 @@ http://{{ domain }} {
 {#
 #   Macro: header_manipulation
 #   Purpose: Customizes HTTP headers for requests or responses; to add, remove, or modify headers.
-#            It uses a 'handle' object that specifies which headers to manipulate based on their @UUIDs.
-#            Each handle can have multiple of these HTTP headers assigned.
+#            Domains and subdomains select response headers. Handlers select upstream or downstream proxy headers.
 #   Parameters:
-#   @param handle (object):
-#       - @uuid (string)
-#       - HeaderUpDown (string): Determines the direction of the header.
-#       - HeaderType (string): Specifies the name of the header.
-#       - HeaderValue (string, optional): The new value to set for the header, if any.
-#       - HeaderReplace (string, optional): Specifies a value to replace in the header.
+#   @param item (object): A domain, subdomain or handler.
+#       - header (string, optional): Comma-separated UUIDs of the selected headers.
 #}
-{% macro header_manipulation(handle) %}
-    {% if handle.header %}
-        {% for header_uuid in handle.header.split(',') %}
+{% macro header_manipulation(item) %}
+    {% if item.header %}
+        {% for header_uuid in item.header.split(',') %}
             {% set header = helpers.getUUID(header_uuid) %}
-            {# Generate directive only if HeaderUpDown and HeaderType are present #}
-            {% if header.HeaderUpDown and header.HeaderType %}
+            {# Render the selected header directive. #}
+            {% if header and header.HeaderType and header.HeaderUpDown == 'header' %}
+                {% set header_value = header.HeaderValue | default('') %}
+                {% set header_replace = header.HeaderReplace | default('') %}
+                header {
+                    {{ header.HeaderType }}{% if not header.HeaderType.startswith('-') %} "{{ header_value }}"{% if header.HeaderReplace %} "{{ header_replace }}"{% endif %}{% endif %}
+
+                    {% if header.HeaderDefer|default('0') == '1' %}
+                        defer
+                    {% endif %}
+                }
+            {% elif header and header.HeaderType and header.HeaderUpDown in ['header_up', 'header_down'] %}
                 {# Prepare variables, making HeaderValue and HeaderReplace optional #}
                 {% set header_value = header.HeaderValue | default('') %}
                 {% set header_replace = header.HeaderReplace | default('') %}
@@ -636,6 +641,7 @@ http://{{ domain }} {
                     defer
                 }
             {% endif %}
+            {{ header_manipulation(reverse) }}
             {% if reverse.AccessLog|default("0") == "1" %}
                 {% if generalSettings.LogAccessPlain|default("0") == "0" %}
                     log default
@@ -680,6 +686,7 @@ http://{{ domain }} {
                         defer
                     }
                 {% endif %}
+                {{ header_manipulation(subdomain) }}
                 {% if reverse.AccessLog|default("0") == "1" %}
                     {% if generalSettings.LogAccessPlain|default("0") == "0" %}
                         log default

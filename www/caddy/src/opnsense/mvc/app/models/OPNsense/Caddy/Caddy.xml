@@ -218,6 +218,20 @@
                     <Multiple>Y</Multiple>
                 </basicauth>
                 <description type="DescriptionField"/>
+                <header type="ModelRelationField">
+                    <Model>
+                        <reverseproxy>
+                            <source>OPNsense.Caddy.Caddy</source>
+                            <items>reverseproxy.header</items>
+                            <display>HeaderType,HeaderValue,description</display>
+                            <display_format>%s %s %s</display_format>
+                            <filters>
+                                <HeaderUpDown>/^header$/</HeaderUpDown>
+                            </filters>
+                        </reverseproxy>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </header>
                 <DnsChallenge type="BooleanField"/>
                 <DnsChallengeOverrideDomain type="HostnameField">
                     <IpAllowed>N</IpAllowed>
@@ -295,6 +309,20 @@
                     </Model>
                     <Multiple>Y</Multiple>
                 </basicauth>
+                <header type="ModelRelationField">
+                    <Model>
+                        <reverseproxy>
+                            <source>OPNsense.Caddy.Caddy</source>
+                            <items>reverseproxy.header</items>
+                            <display>HeaderType,HeaderValue,description</display>
+                            <display_format>%s %s %s</display_format>
+                            <filters>
+                                <HeaderUpDown>/^header$/</HeaderUpDown>
+                            </filters>
+                        </reverseproxy>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </header>
                 <description type="DescriptionField"/>
                 <DynDns type="BooleanField"/>
                 <AcmePassthrough type="HostnameField"/>
@@ -377,6 +405,9 @@
                             <items>reverseproxy.header</items>
                             <display>HeaderUpDown,HeaderType,HeaderValue,description</display>
                             <display_format>%s %s %s %s</display_format>
+                            <filters>
+                                <HeaderUpDown>/^header_(up|down)$/</HeaderUpDown>
+                            </filters>
                         </reverseproxy>
                     </Model>
                     <Multiple>Y</Multiple>
@@ -544,22 +575,26 @@
                     <OptionValues>
                         <header_up/>
                         <header_down/>
+                        <header/>
                     </OptionValues>
                     <Required>Y</Required>
                 </HeaderUpDown>
-                <HeaderType type="TextField">
+                <HeaderType type="StrictTextField">
                     <Required>Y</Required>
-                    <Mask>/^([^"]{0,1024})$/u</Mask>
-                    <ValidationMessage>The header type must not contain quotation marks (") and must be less than 1024 characters.</ValidationMessage>
+                    <Mask>/^[+?-]?[A-Za-z0-9_.*-]{1,1024}$/u</Mask>
+                    <ValidationMessage>Enter a header name, optionally prefixed with +, - or ?. Only letters, digits, underscores, dots, hyphens and wildcards are allowed (up to 1024 characters).</ValidationMessage>
                 </HeaderType>
-                <HeaderValue type="TextField">
+                <HeaderValue type="StrictTextField">
+                    <AllowSpaces>Y</AllowSpaces>
                     <Mask>/^([^"]{0,1024})$/u</Mask>
                     <ValidationMessage>The header value must not contain quotation marks (") and must be less than 1024 characters.</ValidationMessage>
                 </HeaderValue>
-                <HeaderReplace type="TextField">
+                <HeaderReplace type="StrictTextField">
+                    <AllowSpaces>Y</AllowSpaces>
                     <Mask>/^([^"]{0,1024})$/u</Mask>
                     <ValidationMessage>The header replacement must not contain quotation marks (") and must be less than 1024 characters.</ValidationMessage>
                 </HeaderReplace>
+                <HeaderDefer type="BooleanField"/>
                 <description type="DescriptionField"/>
             </header>
             <layer4 type="ArrayField">

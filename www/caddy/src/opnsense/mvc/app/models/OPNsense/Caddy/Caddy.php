@@ -1,7 +1,7 @@
 <?php
 
 /**
- *    Copyright (C) 2023-2024 Cedrik Pischem
+ *    Copyright (C) 2023-2026 Cedrik Pischem
  *
  *    All rights reserved.
  *
@@ -328,6 +328,37 @@ class Caddy extends BaseModel
         }
     }
 
+    private function checkHeaders($messages)
+    {
+        foreach ($this->reverseproxy->header->iterateItems() as $header) {
+            if ($header->isFieldChanged()) {
+                $key = $header->__reference;
+                if ($header->HeaderDefer->isEqual('1') && !$header->HeaderUpDown->isEqual('header')) {
+                    $messages->appendMessage(new Message(
+                        gettext('Defer is only supported for client response headers.'),
+                        $key . ".HeaderDefer"
+                    ));
+                }
+                if (str_starts_with($header->HeaderType->getValue(), '-')) {
+                    if ($header->HeaderDefer->isEqual('1')) {
+                        $messages->appendMessage(new Message(
+                            gettext('Defer cannot be enabled when deleting a header.'),
+                            $key . ".HeaderDefer"
+                        ));
+                    }
+                    foreach (['HeaderValue', 'HeaderReplace'] as $field) {
+                        if (!$header->$field->isEmpty()) {
+                            $messages->appendMessage(new Message(
+                                gettext('Header value and replacement must be empty when deleting a header.'),
+                                $key . "." . $field
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Perform the actual validation
     public function performValidation($validateFullModel = false)
     {
@@ -337,6 +368,7 @@ class Caddy extends BaseModel
         $this->checkDisableTlsConflicts($messages);
         $this->checkSuperuserPorts($messages);
         $this->checkLayer4Matchers($messages);
+        $this->checkHeaders($messages);
 
         return $messages;
     }
