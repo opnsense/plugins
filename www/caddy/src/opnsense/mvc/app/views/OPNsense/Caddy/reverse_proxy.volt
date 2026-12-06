@@ -351,7 +351,6 @@
             });
         });
 
-
         // When subdomain is selected in handler show only wildcard domains
         $("#handle\\.subdomain").on("change", function () {
             if (!$(this).val()) {
