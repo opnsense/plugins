@@ -1,0 +1,2 @@
+OpenDNS will filter DNS requests through its public resolvers, with filtering
+settings that are tied to a registered network on the OpenDNS.com dashboard.
