@@ -1,7 +1,7 @@
 <model>
     <mount>//OPNsense/caddy</mount>
     <description>Caddy Reverse Proxy</description>
-    <version>1.4.0</version>
+    <version>1.4.1</version>
     <items>
         <general>
             <enabled type="BooleanField">
@@ -218,6 +218,20 @@
                     <Multiple>Y</Multiple>
                 </basicauth>
                 <description type="DescriptionField"/>
+                <header type="ModelRelationField">
+                    <Model>
+                        <reverseproxy>
+                            <source>OPNsense.Caddy.Caddy</source>
+                            <items>reverseproxy.header</items>
+                            <display>HeaderType,HeaderValue,description</display>
+                            <display_format>%s %s %s</display_format>
+                            <filters>
+                                <HeaderUpDown>/^header$/</HeaderUpDown>
+                            </filters>
+                        </reverseproxy>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </header>
                 <DnsChallenge type="BooleanField"/>
                 <DnsChallengeOverrideDomain type="HostnameField">
                     <IpAllowed>N</IpAllowed>
@@ -295,6 +309,20 @@
                     </Model>
                     <Multiple>Y</Multiple>
                 </basicauth>
+                <header type="ModelRelationField">
+                    <Model>
+                        <reverseproxy>
+                            <source>OPNsense.Caddy.Caddy</source>
+                            <items>reverseproxy.header</items>
+                            <display>HeaderType,HeaderValue,description</display>
+                            <display_format>%s %s %s</display_format>
+                            <filters>
+                                <HeaderUpDown>/^header$/</HeaderUpDown>
+                            </filters>
+                        </reverseproxy>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </header>
                 <description type="DescriptionField"/>
                 <DynDns type="BooleanField"/>
                 <AcmePassthrough type="HostnameField"/>
@@ -377,6 +405,9 @@
                             <items>reverseproxy.header</items>
                             <display>HeaderUpDown,HeaderType,HeaderValue,description</display>
                             <display_format>%s %s %s %s</display_format>
+                            <filters>
+                                <HeaderUpDown>/^header_(up|down)$/</HeaderUpDown>
+                            </filters>
                         </reverseproxy>
                     </Model>
                     <Multiple>Y</Multiple>
@@ -533,6 +564,14 @@
                     <Mask>/^([0-9a-zA-Z]{2,72})$/u</Mask>
                     <ValidationMessage>A user name must only contain numbers and letters and must be between 2 and 72 characters.</ValidationMessage>
                 </basicauthuser>
+                <hash_algorithm type="OptionField">
+                    <Default>bcrypt</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <argon2id>Argon2id</argon2id>
+                        <bcrypt>bcrypt</bcrypt>
+                    </OptionValues>
+                </hash_algorithm>
                 <basicauthpass type="UpdateOnlyTextField">
                     <Required>Y</Required>
                 </basicauthpass>
@@ -544,22 +583,26 @@
                     <OptionValues>
                         <header_up/>
                         <header_down/>
+                        <header/>
                     </OptionValues>
                     <Required>Y</Required>
                 </HeaderUpDown>
-                <HeaderType type="TextField">
+                <HeaderType type="StrictTextField">
                     <Required>Y</Required>
-                    <Mask>/^([^"]{0,1024})$/u</Mask>
-                    <ValidationMessage>The header type must not contain quotation marks (") and must be less than 1024 characters.</ValidationMessage>
+                    <Mask>/^[+?-]?[A-Za-z0-9_.*-]{1,1024}$/u</Mask>
+                    <ValidationMessage>Enter a header name, optionally prefixed with +, - or ?. Only letters, digits, underscores, dots, hyphens and wildcards are allowed (up to 1024 characters).</ValidationMessage>
                 </HeaderType>
-                <HeaderValue type="TextField">
+                <HeaderValue type="StrictTextField">
+                    <AllowSpaces>Y</AllowSpaces>
                     <Mask>/^([^"]{0,1024})$/u</Mask>
                     <ValidationMessage>The header value must not contain quotation marks (") and must be less than 1024 characters.</ValidationMessage>
                 </HeaderValue>
-                <HeaderReplace type="TextField">
+                <HeaderReplace type="StrictTextField">
+                    <AllowSpaces>Y</AllowSpaces>
                     <Mask>/^([^"]{0,1024})$/u</Mask>
                     <ValidationMessage>The header replacement must not contain quotation marks (") and must be less than 1024 characters.</ValidationMessage>
                 </HeaderReplace>
+                <HeaderDefer type="BooleanField"/>
                 <description type="DescriptionField"/>
             </header>
             <layer4 type="ArrayField">
@@ -583,6 +626,7 @@
                     <Default>listener_wrappers</Default>
                     <OptionValues>
                         <listener_wrappers>listener_wrappers</listener_wrappers>
+                        <packet_conn_wrappers>packet_conn_wrappers</packet_conn_wrappers>
                         <global>global</global>
                     </OptionValues>
                 </Type>

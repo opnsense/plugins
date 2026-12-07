@@ -51,6 +51,15 @@
         </grid_view>
     </field>
     <field>
+        <id>subdomain.header</id>
+        <label>HTTP Headers</label>
+        <type>select_multiple</type>
+        <help>Select response headers from the Headers menu to set, add, delete or replace on this subdomain.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
         <id>subdomain.description</id>
         <label>Description</label>
         <type>text</type>
