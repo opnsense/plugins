@@ -49,7 +49,7 @@ function validate_partial_mac_list($maclist)
 function reconfigure_dhcpd()
 {
     configd_run('dns reload');
-    dhcpd_dhcp4_configure();
+    dhcpd_dhcp_configure(false, 'inet');
     clear_subsystem_dirty('staticmaps');
 }
 

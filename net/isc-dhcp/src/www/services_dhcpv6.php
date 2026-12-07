@@ -132,7 +132,7 @@ function process_track6_form($if)
 function reconfigure_dhcpd()
 {
     configd_run('dns reload');
-    dhcpd_dhcp6_configure();
+    dhcpd_dhcp_configure(false, 'inet6');
     clear_subsystem_dirty('staticmapsv6');
 }
 

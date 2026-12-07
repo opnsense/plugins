@@ -17,3 +17,5 @@ Plugin Changelog
 * Safeguard dhcpd_staticarp() from nonexistent interface configuration
 * Added DHCPv6 static mappings export
 * Moved dynamic menu item registration to plugin
+* Always run chroot setup on GUI operations
+* Add end-of-life in OPNsense 27.7 banner
