@@ -321,6 +321,7 @@ http://{{ domain }} {
 #            certificates with the DNS-01 challenge. Refer to Dynamic DNS section for more details.
 #}
 {% macro tls_configuration(
+    domain,
     customCert="",
     dnsChallenge="0",
     dnsChallengeOverrideDomain="",
@@ -333,8 +334,17 @@ http://{{ domain }} {
     tlsDnsPropagationDelay="",
     tlsDnsPropagationResolvers=""
 ) %}
-    {% if customCert or (dnsChallenge == "1" and dnsProvider) or clientAuthTrustPool %}
+    {% set tlsProtocols = generalSettings.TlsProtocols|default("") if domain.DisableTls|default("0") == "0" else "" %}
+    {% set tlsCurves = generalSettings.TlsCurves|default("") if domain.DisableTls|default("0") == "0" else "" %}
+    {% if customCert or (dnsChallenge == "1" and dnsProvider) or clientAuthTrustPool or tlsProtocols or tlsCurves %}
         tls {% if customCert %}/usr/local/etc/caddy/certificates/{{ customCert }}.pem /usr/local/etc/caddy/certificates/{{ customCert }}.key{% endif %} {
+            {% if tlsProtocols %}
+                {% set versions = tlsProtocols.split(',') | sort %}
+                protocols {{ versions | first }} {{ versions | last }}
+            {% endif %}
+            {% if tlsCurves %}
+                curves {{ tlsCurves.split(',') | join(' ') }}
+            {% endif %}
             {% if not customCert and (dnsChallenge == "1" and dnsProvider) %}
             issuer acme {
                 dns {{ dnsProvider }} {{ dnsApiKey }}
@@ -654,6 +664,7 @@ http://{{ domain }} {
                 {% endif %}
             {% endif %}
             {{ tls_configuration(
+                domain=reverse,
                 customCert=reverse.CustomCertificate|default(""),
                 dnsChallenge=reverse.DnsChallenge|default("0"),
                 dnsChallengeOverrideDomain=reverse.DnsChallengeOverrideDomain|default(""),
@@ -699,6 +710,7 @@ http://{{ domain }} {
                     {% endif %}
                 {% endif %}
                 {{ tls_configuration(
+                    domain=reverse,
                     clientAuthTrustPool=subdomain.ClientAuthTrustPool|default(""),
                     clientAuthMode=subdomain.ClientAuthMode|default("")
                 ) }}
