@@ -8,7 +8,11 @@ Plugin Changelog
 
 2.2.5
 
+
+* Add: Argon2id hash option to basicauth
+* Add: client response headers which can be selected in domains and subdomains
 * Add: packet_conn_wrappers to layer4 proxy
+* Change: layout of Filter by Domain selectpicker
 
 2.2.4
 
