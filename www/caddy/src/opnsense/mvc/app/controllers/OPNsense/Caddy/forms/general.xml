@@ -38,6 +38,24 @@
         </field>
         <field>
             <type>header</type>
+            <label>TLS Settings</label>
+        </field>
+        <field>
+            <id>caddy.general.TlsProtocols</id>
+            <label>TLS Protocols</label>
+            <type>select_multiple</type>
+            <hint>Default</hint>
+            <help>Select the allowed TLS versions.</help>
+        </field>
+        <field>
+            <id>caddy.general.TlsCurves</id>
+            <label>TLS Curves</label>
+            <type>select_multiple</type>
+            <hint>Default</hint>
+            <help>Select the supported key exchange groups.</help>
+        </field>
+        <field>
+            <type>header</type>
             <label>HTTP Settings</label>
         </field>
         <field>
