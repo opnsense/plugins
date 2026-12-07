@@ -166,6 +166,6 @@
         <id>settings.postquantum.mode</id>
         <label>Post-Quantum Protection</label>
         <type>dropdown</type>
-        <help>Enable post-quantum WireGuard key exchange. Permissive mode allows fallback for peers without support while strict requires it.</help>
+        <help>Enable post-quantum WireGuard key exchange. Permissive mode allows fallback for peers without support while strict requires it. NetBird Management may enforce a stricter account-wide ML-KEM minimum.</help>
     </field>
 </form>

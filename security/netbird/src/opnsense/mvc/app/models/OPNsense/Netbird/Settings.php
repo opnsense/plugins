@@ -95,6 +95,7 @@ class Settings extends BaseModel
 
         $config['NetworkMonitor'] = (string)$this->general->networkMonitor === '1';
         $config['DisableAutoConnect'] = (string)$this->general->disableAutoConnect === '1';
+        $config['ForceRelay'] = (string)$this->general->forceRelay === '1';
         $config['ServerSSHAllowed'] = (string)$this->ssh->enable === '1';
         $config['EnableSSHRoot'] = (string)$this->ssh->enableRoot === '1';
         $config['EnableSSHSFTP'] = (string)$this->ssh->enableSFTP === '1';
