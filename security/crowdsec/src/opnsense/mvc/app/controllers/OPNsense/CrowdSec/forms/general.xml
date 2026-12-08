@@ -84,6 +84,20 @@
     If you disable this, you'll have to write your own rules to block anything.</help>
   </field>
 
+  <!-- rules_reject -->
+  <field>
+    <id>general.rules_reject</id>
+    <label>Reject instead of drop</label>
+    <type>checkbox</type>
+    <help>Return a rejection response, such as a TCP reset or an ICMP
+      unreachable, instead of silently dropping packets that match the
+      CrowdSec blocklists.
+      A client that acts on the response can stop waiting sooner than it would
+      on a silent drop. The response depends on the protocol, and some traffic
+      such as ping is still dropped silently. Has no effect unless the blocklist
+      rules above are enabled.</help>
+  </field>
+
   <!-- rules_log -->
   <field>
     <id>general.rules_log</id>
