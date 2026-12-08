@@ -27,7 +27,23 @@
 
 {% macro define_proxy(layer4) %}
     {% if layer4.TerminateTls|default("0") == "1" %}
-    tls
+        {% set tlsProtocols = generalSettings.TlsProtocols|default("") %}
+        {% set tlsCurves = generalSettings.TlsCurves|default("") %}
+        {% if tlsProtocols or tlsCurves %}
+        tls {
+            connection_policy {
+                {% if tlsProtocols %}
+                    {% set versions = tlsProtocols.split(',') | sort %}
+                    protocols {{ versions | first }} {{ versions | last }}
+                {% endif %}
+                {% if tlsCurves %}
+                    curves {{ tlsCurves.split(',') | join(' ') }}
+                {% endif %}
+            }
+        }
+        {% else %}
+        tls
+        {% endif %}
     {% endif %}
     proxy {
         {% for domain in layer4.ToDomain.split(',') %}
