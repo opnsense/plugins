@@ -219,7 +219,7 @@
                         const header = $("#" + grid_id + "-header");
                         const $actionBar = header.find('.actionBar');
                         if ($actionBar.length) {
-                            $('#add_filter_container').detach().insertAfter($actionBar.find('.search')).show();
+                            $('#add_filter_container').detach().insertBefore($actionBar.find('.search')).show();
                         }
                     }
 
@@ -281,13 +281,24 @@
 
 {% endif %}
 
-        $("#handle\\.HttpTls, #handle\\.HandleDirective, #reverse\\.DisableTls, #layer4\\.Matchers, #layer4\\.Type, #layer4\\.TerminateTls").on("keyup change", function () {
+        $([
+            "#handle\\.HttpTls",
+            "#handle\\.HandleDirective",
+            "#reverse\\.DisableTls",
+            "#layer4\\.Matchers",
+            "#layer4\\.Type",
+            "#layer4\\.TerminateTls",
+            "#header\\.HeaderUpDown",
+            "#header\\.HeaderType",
+        ].join(", ")).on("keyup change", function () {
             const http_tls = String($("#handle\\.HttpTls").val() || "")
             const handle_directive = String($("#handle\\.HandleDirective").val() || "")
             const disable_tls = String($("#reverse\\.DisableTls").val() || "")
             const layer4_matchers = String($("#layer4\\.Matchers").val() || "")
             const layer4_type = String($("#layer4\\.Type").val() || "")
             const layer4_terminate_tls = $("#layer4\\.TerminateTls").is(":checked");
+            const header_directive = String($("#header\\.HeaderUpDown").val() || "");
+            const header_type = String($("#header\\.HeaderType").val() || "");
 
             const styleVisibility = [
                 {
@@ -304,7 +315,7 @@
                 },
                 {
                     class: "style_domain",
-                    visible: layer4_matchers === "tlssni" || layer4_matchers === "httphost"
+                    visible: ["tlssni", "httphost", "quicsni"].includes(layer4_matchers)
                 },
                 {
                     class: "style_openvpn",
@@ -317,6 +328,14 @@
                 {
                     class: "style_terminate_tls",
                     visible: layer4_terminate_tls
+                },
+                {
+                    class: "style_header_response",
+                    visible: header_directive === "header" && !header_type.startsWith("-")
+                },
+                {
+                    class: "style_header_value",
+                    visible: !header_type.startsWith("-")
                 },
             ];
 
@@ -374,14 +393,26 @@
     }
     #add_filter_container {
         display: flex;
-        gap: 8px;
+        flex-wrap: nowrap;
+        gap: 0;
+        float: none !important;
+        flex: 1 1 150px;
+        min-width: 0;
+        max-width: 400px;
+    }
+    #reverseFilterClear {
+        flex: 0 0 auto;
+        width: auto;
+    }
+    #add_filter_container .bootstrap-select {
+        flex: 1 1 auto;
+        min-width: 0;
     }
     @media (max-width: 1024px) {
-        #reverseFilterClear {
+        #add_filter_container {
             flex: 1 1 100%;
-        }
-        #reverseFilter {
-            flex: 1 1 100%;
+            max-width: 100%;
+            margin: 0;
         }
     }
 
@@ -391,7 +422,7 @@
     <button type="button" id="reverseFilterClear" class="btn btn-default" title="{{ lang._('Clear Selection') }}">
         <i id="reverseFilterIcon" class="fa fa-fw fa-filter"></i>
     </button>
-    <select id="reverseFilter" class="selectpicker form-control" multiple data-live-search="true" data-width="200px" data-size="10" data-container="body" title="{{ lang._('Filter by Domain') }}">
+    <select id="reverseFilter" class="selectpicker form-control" multiple data-live-search="true" data-size="10" data-container="body" title="{{ lang._('Filter by Domain') }}">
     </select>
 </div>
 

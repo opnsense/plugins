@@ -95,6 +95,15 @@
         </grid_view>
     </field>
     <field>
+        <id>reverse.header</id>
+        <label>HTTP Headers</label>
+        <type>select_multiple</type>
+        <help>Select response headers from the Headers menu to set, add, delete or replace on this domain.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
         <id>reverse.description</id>
         <label>Description</label>
         <type>text</type>

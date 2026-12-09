@@ -124,6 +124,13 @@
         }
         {% endif %}
         {% if generalSettings.EnableLayer4|default("0") == "1" %}
+            packet_conn_wrappers {
+                layer4 {
+                    import /usr/local/etc/caddy/caddy.d/*.layer4packet
+                    {% set context_var = "packet_conn_wrappers" %}
+                    {% include "OPNsense/Caddy/Config/includeLayer4" %}
+                }
+            }
             listener_wrappers {
                 layer4 {
                     import /usr/local/etc/caddy/caddy.d/*.layer4listener
@@ -314,6 +321,7 @@ http://{{ domain }} {
 #            certificates with the DNS-01 challenge. Refer to Dynamic DNS section for more details.
 #}
 {% macro tls_configuration(
+    domain,
     customCert="",
     dnsChallenge="0",
     dnsChallengeOverrideDomain="",
@@ -326,8 +334,17 @@ http://{{ domain }} {
     tlsDnsPropagationDelay="",
     tlsDnsPropagationResolvers=""
 ) %}
-    {% if customCert or (dnsChallenge == "1" and dnsProvider) or clientAuthTrustPool %}
+    {% set tlsProtocols = generalSettings.TlsProtocols|default("") if domain.DisableTls|default("0") == "0" else "" %}
+    {% set tlsCurves = generalSettings.TlsCurves|default("") if domain.DisableTls|default("0") == "0" else "" %}
+    {% if customCert or (dnsChallenge == "1" and dnsProvider) or clientAuthTrustPool or tlsProtocols or tlsCurves %}
         tls {% if customCert %}/usr/local/etc/caddy/certificates/{{ customCert }}.pem /usr/local/etc/caddy/certificates/{{ customCert }}.key{% endif %} {
+            {% if tlsProtocols %}
+                {% set versions = tlsProtocols.split(',') | sort %}
+                protocols {{ versions | first }} {{ versions | last }}
+            {% endif %}
+            {% if tlsCurves %}
+                curves {{ tlsCurves.split(',') | join(' ') }}
+            {% endif %}
             {% if not customCert and (dnsChallenge == "1" and dnsProvider) %}
             issuer acme {
                 dns {{ dnsProvider }} {{ dnsApiKey }}
@@ -366,22 +383,27 @@ http://{{ domain }} {
 {#
 #   Macro: header_manipulation
 #   Purpose: Customizes HTTP headers for requests or responses; to add, remove, or modify headers.
-#            It uses a 'handle' object that specifies which headers to manipulate based on their @UUIDs.
-#            Each handle can have multiple of these HTTP headers assigned.
+#            Domains and subdomains select response headers. Handlers select upstream or downstream proxy headers.
 #   Parameters:
-#   @param handle (object):
-#       - @uuid (string)
-#       - HeaderUpDown (string): Determines the direction of the header.
-#       - HeaderType (string): Specifies the name of the header.
-#       - HeaderValue (string, optional): The new value to set for the header, if any.
-#       - HeaderReplace (string, optional): Specifies a value to replace in the header.
+#   @param item (object): A domain, subdomain or handler.
+#       - header (string, optional): Comma-separated UUIDs of the selected headers.
 #}
-{% macro header_manipulation(handle) %}
-    {% if handle.header %}
-        {% for header_uuid in handle.header.split(',') %}
+{% macro header_manipulation(item) %}
+    {% if item.header %}
+        {% for header_uuid in item.header.split(',') %}
             {% set header = helpers.getUUID(header_uuid) %}
-            {# Generate directive only if HeaderUpDown and HeaderType are present #}
-            {% if header.HeaderUpDown and header.HeaderType %}
+            {# Render the selected header directive. #}
+            {% if header and header.HeaderType and header.HeaderUpDown == 'header' %}
+                {% set header_value = header.HeaderValue | default('') %}
+                {% set header_replace = header.HeaderReplace | default('') %}
+                header {
+                    {{ header.HeaderType }}{% if not header.HeaderType.startswith('-') %} "{{ header_value }}"{% if header.HeaderReplace %} "{{ header_replace }}"{% endif %}{% endif %}
+
+                    {% if header.HeaderDefer|default('0') == '1' %}
+                        defer
+                    {% endif %}
+                }
+            {% elif header and header.HeaderType and header.HeaderUpDown in ['header_up', 'header_down'] %}
                 {# Prepare variables, making HeaderValue and HeaderReplace optional #}
                 {% set header_value = header.HeaderValue | default('') %}
                 {% set header_replace = header.HeaderReplace | default('') %}
@@ -577,7 +599,7 @@ http://{{ domain }} {
 #}
 {% macro render_basic_auth(basicauth_uuids) %}
     {% if basicauth_uuids %}
-    basic_auth {
+    basic_auth {{ helpers.getUUID(basicauth_uuids.split(',') | first).hash_algorithm }} {
         {% for uuid in basicauth_uuids.split(',') %}
             {% set basicauth = helpers.getUUID(uuid) %}
             {% if basicauth %}
@@ -629,6 +651,7 @@ http://{{ domain }} {
                     defer
                 }
             {% endif %}
+            {{ header_manipulation(reverse) }}
             {% if reverse.AccessLog|default("0") == "1" %}
                 {% if generalSettings.LogAccessPlain|default("0") == "0" %}
                     log default
@@ -641,6 +664,7 @@ http://{{ domain }} {
                 {% endif %}
             {% endif %}
             {{ tls_configuration(
+                domain=reverse,
                 customCert=reverse.CustomCertificate|default(""),
                 dnsChallenge=reverse.DnsChallenge|default("0"),
                 dnsChallengeOverrideDomain=reverse.DnsChallengeOverrideDomain|default(""),
@@ -673,6 +697,7 @@ http://{{ domain }} {
                         defer
                     }
                 {% endif %}
+                {{ header_manipulation(subdomain) }}
                 {% if reverse.AccessLog|default("0") == "1" %}
                     {% if generalSettings.LogAccessPlain|default("0") == "0" %}
                         log default
@@ -685,6 +710,7 @@ http://{{ domain }} {
                     {% endif %}
                 {% endif %}
                 {{ tls_configuration(
+                    domain=reverse,
                     clientAuthTrustPool=subdomain.ClientAuthTrustPool|default(""),
                     clientAuthMode=subdomain.ClientAuthMode|default("")
                 ) }}
