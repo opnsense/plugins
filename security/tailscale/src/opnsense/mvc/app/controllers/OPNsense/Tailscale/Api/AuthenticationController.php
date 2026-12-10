@@ -35,4 +35,45 @@ class AuthenticationController extends ApiMutableModelControllerBase
 {
     protected static $internalModelName = 'authentication';
     protected static $internalModelClass = '\OPNsense\Tailscale\Authentication';
+
+    private function authenticationResult($action)
+    {
+        $reply = json_decode(trim((new Backend())->configdRun('tailscale ' . $action)), true);
+        $messages = [
+            'running' => gettext('Tailscale is connected. Use Settings Apply to apply the saved preferences.'),
+            'needs_approval' => gettext('Approve this device in the tailnet admin console, then check its login status.'),
+            'needs_browser' => gettext('Open the login URL to complete enrollment.'),
+            'pending' => gettext('Login has not completed. Check the login status again shortly.'),
+            'busy' => gettext('Another Tailscale operation is in progress. Try again shortly.'),
+            'enable_first' => gettext('Enable Tailscale and click Apply in Settings before requesting login.'),
+            'stopped' => gettext('The Tailscale profile has been stopped. Resume it explicitly from the console.'),
+            'different_control' => gettext('The current profile uses a different login server. Switch profiles explicitly from the console.'),
+            'restarted' => gettext('Tailscale restarted during login. Check the login status before retrying.'),
+            'login_rejected' => gettext('Tailscale rejected the login request. Check the service and saved enrollment settings.'),
+            'login_unknown' => gettext('Tailscale did not confirm the login request. Check the login status before retrying.')
+        ];
+        $code = $reply['result'] ?? $reply['reason'] ?? '';
+        $result = [
+            'status' => isset($reply['result']) ? 'ok' : 'failed',
+            'status_msg' => $messages[$code] ??
+                gettext('Unable to check Tailscale login. Make sure the service is enabled and running.')
+        ];
+        if ($code === 'needs_browser' && isset($reply['auth_url']) && filter_var($reply['auth_url'], FILTER_VALIDATE_URL)) {
+            $url = parse_url($reply['auth_url']);
+            if (strtolower($url['scheme'] ?? '') === 'https' && !isset($url['user']) && !isset($url['pass'])) {
+                $result['auth_url'] = $reply['auth_url'];
+            }
+        }
+        return $result;
+    }
+
+    public function loginAction()
+    {
+        return $this->request->isPost() ? $this->authenticationResult('login') : ['status' => 'failed'];
+    }
+
+    public function loginStatusAction()
+    {
+        return $this->request->isGet() ? $this->authenticationResult('auth-status') : ['status' => 'failed'];
+    }
 }

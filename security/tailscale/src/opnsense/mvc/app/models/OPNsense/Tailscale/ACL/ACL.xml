@@ -2,7 +2,8 @@
     <page-tailscale-config>
         <name>Tailscale</name>
         <patterns>
-            <pattern>ui/tailscale/*</pattern>
+            <pattern>ui/tailscale/settings/*</pattern>
+            <pattern>ui/tailscale/status/*</pattern>
             <pattern>api/tailscale/service/*</pattern>
             <pattern>api/tailscale/settings/*</pattern>
             <pattern>api/tailscale/status/*</pattern>
