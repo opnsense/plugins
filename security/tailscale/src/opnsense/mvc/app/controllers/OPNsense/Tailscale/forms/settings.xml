@@ -10,7 +10,7 @@
         <label>Login timeout</label>
         <type>text</type>
         <advanced>true</advanced>
-        <help>Seconds to wait for an explicit login request (maximum 30; default 10). Login may continue after the request returns.</help>
+        <help>Seconds to wait for an explicit login request (maximum 30). A value of 0 uses the 10-second default. Login may continue after the request returns.</help>
     </field>
     <field>
         <id>settings.listenPort</id>
@@ -60,7 +60,7 @@
         <id>settings.relayMode</id>
         <label>Peer Relay</label>
         <type>dropdown</type>
-        <help>Unmanaged keeps the saved Tailscale setting. Enabled listens for peer relay traffic; allow the UDP port in the firewall and grant relay access in your tailnet policy. Disabled turns off the relay listener.</help>
+        <help>Unmanaged keeps the saved Tailscale setting. Enabled configures the relay listener; grant relay access in your tailnet policy and use a fixed UDP port if you need a firewall rule. Disabled turns off the relay listener.</help>
     </field>
     <field>
         <id>settings.relayPort</id>

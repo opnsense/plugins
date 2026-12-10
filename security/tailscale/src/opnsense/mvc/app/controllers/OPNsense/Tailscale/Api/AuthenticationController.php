@@ -50,6 +50,7 @@ class AuthenticationController extends ApiMutableModelControllerBase
             'different_control' => gettext('The current profile uses a different login server. Switch profiles explicitly from the console.'),
             'restarted' => gettext('Tailscale restarted during login. Check the login status before retrying.'),
             'login_rejected' => gettext('Tailscale rejected the login request. Check the service and saved enrollment settings.'),
+            'insecure_login_url' => gettext('The login server did not return a safe HTTPS link. Use an HTTPS login server or enroll from the console.'),
             'login_unknown' => gettext('Tailscale did not confirm the login request. Check the login status before retrying.')
         ];
         $code = $reply['result'] ?? $reply['reason'] ?? '';

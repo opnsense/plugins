@@ -73,6 +73,7 @@ def login_result(snapshot, interactive=True):
             parts = urlsplit(value)
             if parts.scheme == 'https' and parts.hostname and not parts.username and not parts.password:
                 return {'result': 'needs_browser', 'auth_url': value}
+            raise ActionError('insecure_login_url')
     return {'result': 'pending'}
 
 
@@ -101,7 +102,9 @@ def enroll(path, control, key, wait_seconds):
     try:
         if change_control:
             request(path, generation, 'PATCH', 'prefs', {'ControlURL': control, 'ControlURLSet': True})
-        if key or change_control:
+        # A previous attempt may have saved the new URL without rebuilding
+        # the control client. Refresh it on fresh custom-server retries too.
+        if key or change_control or (not has_identity and control != DEFAULT_CONTROL):
             request(path, generation, 'POST', 'start', {'AuthKey': key})
         want_running = prefs.get('WantRunning')
         if key and not want_running:

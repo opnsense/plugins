@@ -54,6 +54,7 @@ class ServiceController extends ApiMutableServiceControllerBase
         $messages = [
             'busy' => gettext('Another Tailscale operation is in progress. Try again shortly.'),
             'configuration_changed' => gettext('Tailscale settings changed during Apply. Try again.'),
+            'enable_mismatch' => gettext('The Tailscale enable setting does not match the service configuration. Check for an rc override or try Apply again.'),
             'render_failed' => gettext('Unable to generate the Tailscale service configuration. Check the system log.'),
             'stop_failed' => gettext('Unable to stop the Tailscale service. Check the system log.'),
             'start_failed' => gettext('Unable to start the Tailscale service. Check the system log.'),

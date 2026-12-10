@@ -4,7 +4,6 @@ import fcntl
 import json
 import re
 import subprocess
-import sys
 import syslog
 import time
 from contextlib import contextmanager
@@ -91,14 +90,24 @@ def wait_for_localapi():
     raise ActionError('localapi_unavailable')
 
 
-def apply(action):
-    if action == 'apply':
-        rendered = require([CONFIGCTL, 'template', 'reload', 'OPNsense/Tailscale'], 15, 'render_failed')
-        if rendered != 'OK':
-            raise ActionError('render_failed')
+def saved_settings():
+    settings = configuration().find('settings')
+    return settings if settings is not None else ElementTree.Element('settings')
+
+
+def apply():
+    settings = saved_settings()
+    rendered = require([CONFIGCTL, 'template', 'reload', 'OPNsense/Tailscale'], 15, 'render_failed')
+    if rendered != 'OK':
+        raise ActionError('render_failed')
+    if ElementTree.tostring(settings) != ElementTree.tostring(saved_settings()):
+        raise ActionError('configuration_changed')
+    enabled = run([RC, 'enabled'], 5).returncode == 0
+    if enabled != (settings.findtext('enabled') == '1'):
+        raise ActionError('enable_mismatch')
     running = run([RC, 'onestatus'], 5).returncode == 0
-    if run([RC, 'enabled'], 5).returncode != 0:
-        if action == 'apply' and running:
+    if not enabled:
+        if running:
             # rc can report failure if the process already removed its tunnel.
             try:
                 require([RC, 'onestop'], 20, 'stop_failed')
@@ -106,37 +115,26 @@ def apply(action):
                 if run([RC, 'onestatus'], 5).returncode == 0:
                     raise
         return
-    settings = configuration().find('settings')
-    if settings is None or settings.findtext('enabled') != '1':
-        raise ActionError('configuration_changed')
     args = preference_args(settings)
     if not running:
-        if action == 'reload':
-            raise ActionError('not_running')
         require([RC, 'start'], 20, 'start_failed')
         wait_for_localapi()
     require([TAILSCALE, 'set', *args], 10, 'edit_failed')
 
 
-def main(action):
+def main():
     syslog.openlog('opnsense-tailscale')
     try:
         with operation():
-            apply(action)
+            apply()
         result = {'status': 'ok'}
     except ActionError as error:
         result = {'status': 'failed', 'reason': str(error)}
     except (OSError, ElementTree.ParseError, subprocess.TimeoutExpired) as error:
         syslog.syslog(syslog.LOG_ERR, f'Unable to apply Tailscale settings: {type(error).__name__}')
         result = {'status': 'failed', 'reason': 'apply_failed'}
-    if action == 'reload':
-        if result['status'] != 'ok':
-            syslog.syslog(syslog.LOG_ERR, f"Tailscale reload failed: {result['reason']}")
-            return 1
-    else:
-        print(json.dumps(result))
-    return 0
+    print(json.dumps(result))
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1]) if len(sys.argv) == 2 and sys.argv[1] in ('apply', 'reload') else 2)
+    main()
