@@ -38,6 +38,15 @@ ca: {{ data.ca }}
 {%    do certs.append(cert) %}
 {%  endfor %}
 {%  do frontend.update({'certs': certs}) %}
+{#  # certificates with per-certificate options (crt-list entry options) #}
+{%  set option_certs = [] %}
+{%  set linked_certoptions = frontend.get('ssl_certOptions', '').split(',') %}
+{%  for certoption in helpers.toList('OPNsense.HAProxy.certoptions.certoption') if certoption['@uuid'] in linked_certoptions %}
+{%    if certoption.clientAuthVerify|default('inherit') != 'inherit' or certoption.clientAuthCAs|default('') != '' or certoption.customOptions|default('') != '' %}
+{%      do option_certs.extend(certoption.get('certificates', '').split(',')) %}
+{%    endif %}
+{%  endfor %}
+{%  do frontend.update({'option_certs': option_certs}) %}
 {%  if frontend.enabled == '1' and frontend.ssl_enabled == '1' and frontend.certs|length > 0 %}
 {%    do enabled_frontends.append(frontend) %}
 {%  endif %}
@@ -53,6 +62,7 @@ frontends:
       {{ cert_refid }}:
         path: {{ cert_template % cert_refid }}
         default: {{ "True" if frontend.ssl_default_certificate == cert_refid else "False" }}
+        ssl_options: {{ "True" if cert_refid in frontend.option_certs else "False" }}
 {{      getCert(cert_refid) | indent( width=8, first=True) -}}
 {%    endfor %}
 {%  endfor %}

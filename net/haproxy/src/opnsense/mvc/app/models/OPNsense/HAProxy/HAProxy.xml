@@ -657,6 +657,19 @@
                     <Multiple>Y</Multiple>
                     <ValidationMessage>Please select a valid CA from the list.</ValidationMessage>
                 </ssl_clientAuthCRLs>
+                <ssl_certOptions type="ModelRelationField">
+                    <Model>
+                        <template>
+                            <source>OPNsense.HAProxy.HAProxy</source>
+                            <items>certoptions.certoption</items>
+                            <display>name</display>
+                        </template>
+                    </Model>
+                    <ValidationMessage>Related certificate options item not found</ValidationMessage>
+                    <Sorted>Y</Sorted>
+                    <Multiple>Y</Multiple>
+                    <Required>N</Required>
+                </ssl_certOptions>
                 <basicAuthEnabled type="BooleanField">
                     <Default>0</Default>
                     <Required>N</Required>
@@ -4373,6 +4386,55 @@
                 </url>
             </mapfile>
         </mapfiles>
+        <certoptions>
+            <certoption type="ArrayField">
+                <id type="UniqueIdField">
+                    <Required>Y</Required>
+                </id>
+                <name type="TextField">
+                    <Mask>/^[^\t^,^;^\.^\[^\]^\{^\}]{1,255}$/u</Mask>
+                    <ValidationMessage>Should be a string between 1 and 255 characters.</ValidationMessage>
+                    <Required>Y</Required>
+                </name>
+                <description type="TextField">
+                    <Mask>/^.{1,255}$/u</Mask>
+                    <ValidationMessage>Should be a string between 1 and 255 characters.</ValidationMessage>
+                    <Required>N</Required>
+                </description>
+                <certificates type="CertificateField">
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Please select a valid certificate from the list.</ValidationMessage>
+                </certificates>
+                <clientAuthVerify type="OptionField">
+                    <Required>Y</Required>
+                    <Default>inherit</Default>
+                    <OptionValues>
+                        <inherit>inherit</inherit>
+                        <none>none</none>
+                        <optional>optional</optional>
+                        <required>required</required>
+                    </OptionValues>
+                </clientAuthVerify>
+                <clientAuthCAs type="CertificateField">
+                    <Required>N</Required>
+                    <Type>ca</Type>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Please select a valid CA from the list.</ValidationMessage>
+                </clientAuthCAs>
+                <clientAuthCRLs type="CertificateField">
+                    <Required>N</Required>
+                    <Type>crl</Type>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Please select a valid CRL from the list.</ValidationMessage>
+                </clientAuthCRLs>
+                <customOptions type="TextField">
+                    <Mask>/^[^\[\]\r\n]{1,1024}$/u</Mask>
+                    <ValidationMessage>Should be a single line without square brackets.</ValidationMessage>
+                    <Required>N</Required>
+                </customOptions>
+            </certoption>
+        </certoptions>
         <groups>
             <group type="ArrayField">
                 <id type="UniqueIdField">

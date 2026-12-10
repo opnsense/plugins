@@ -47,6 +47,7 @@ class IndexController extends \OPNsense\Base\IndexController
         $this->view->formDialogAcl = $this->getForm("dialogAcl");
         $this->view->formDialogAction = $this->getForm("dialogAction");
         $this->view->formDialogBackend = $this->getForm("dialogBackend");
+        $this->view->formDialogCertoption = $this->getForm("dialogCertoption");
         $this->view->formDialogCpu = $this->getForm("dialogCpu");
         $this->view->formDialogErrorfile = $this->getForm("dialogErrorfile");
         $this->view->formDialogFcgi = $this->getForm("dialogFcgi");

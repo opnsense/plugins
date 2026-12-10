@@ -180,6 +180,18 @@
         <hint>Type CRL name or choose from list.</hint>
     </field>
     <field>
+        <label>Per-Certificate Options</label>
+        <type>header</type>
+        <style>mode_table table_http table_ssl table_ssl_true</style>
+    </field>
+    <field>
+        <id>frontend.ssl_certOptions</id>
+        <label>Certificate Options</label>
+        <type>select_multiple</type>
+        <help><![CDATA[Choose Certificate Options to apply to individual certificates of this Public Service, for example to require client certificates only for a single domain. Options only take effect for certificates that are also selected in the SSL Offloading section. If a certificate is covered by more than one item, only the first item is used. Settings that are not overridden are inherited from this Public Service.]]></help>
+        <hint>Choose certificate options.</hint>
+    </field>
+    <field>
         <label>HTTP(S) settings</label>
         <type>header</type>
         <style>mode_table table_http</style>
