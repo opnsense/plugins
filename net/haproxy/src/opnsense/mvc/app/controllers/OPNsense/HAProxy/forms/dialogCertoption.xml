@@ -1,0 +1,59 @@
+<form>
+    <field>
+        <id>certoption.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Name to identify these certificate options.</help>
+    </field>
+    <field>
+        <id>certoption.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>Description for these certificate options.</help>
+    </field>
+    <field>
+        <id>certoption.certificates</id>
+        <label>Certificates</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help><![CDATA[Select the certificates these options apply to. The options are only used in Public Services that use one of these certificates and have these Certificate Options selected. The SNI hostnames are taken from the certificate, so the options apply to all domain names of a certificate.]]></help>
+        <hint>Type certificate name or choose from list.</hint>
+    </field>
+    <field>
+        <label>Client Certificate Auth</label>
+        <type>header</type>
+    </field>
+    <field>
+        <id>certoption.clientAuthVerify</id>
+        <label>Verification</label>
+        <type>dropdown</type>
+        <help><![CDATA[Client certificate verification for these certificates. Use 'inherit' to keep the setting of the Public Service. If set to 'optional' or 'required', a client certificate is requested only when the client connects to one of these certificates (SNI).<br/><div class="text-info"><b>NOTE:</b> HTTP requests are routed by the Host header, which may differ from the SNI hostname that selected the certificate. To make sure that a backend is only reachable with a valid client certificate, additionally use a rule with the condition "SSL Client certificate is valid" for requests to this domain.</div>]]></help>
+    </field>
+    <field>
+        <id>certoption.clientAuthCAs</id>
+        <label>Certificate Authorities</label>
+        <type>select_multiple</type>
+        <allownew>true</allownew>
+        <help><![CDATA[Select CA certificates to use for client certificate authentication. Required if verification is set to 'optional' or 'required'. <br/>To import additional CAs, go to <a href="/system_camanager.php">CA Manager</a>.]]></help>
+        <hint>Type CA name or choose from list.</hint>
+    </field>
+    <field>
+        <id>certoption.clientAuthCRLs</id>
+        <label>Certificate Revocation Lists</label>
+        <type>select_multiple</type>
+        <allownew>true</allownew>
+        <help><![CDATA[Select CRLs to use for client certificate authentication. Only used if Certificate Authorities are selected. <br/>To import additional CRLs, go to <a href="/system_crlmanager.php">CRL Manager</a>.]]></help>
+        <hint>Type CRL name or choose from list.</hint>
+    </field>
+    <field>
+        <label>Advanced</label>
+        <type>header</type>
+    </field>
+    <field>
+        <id>certoption.customOptions</id>
+        <label>SSL option pass-through</label>
+        <type>text</type>
+        <help><![CDATA[Pass additional SSL options for these certificates, for example "alpn h2,http/1.1" or "ssl-min-ver TLSv1.3". Only options that are supported in a crt-list entry are allowed. They override the options of the Public Service.]]></help>
+    </field>
+</form>

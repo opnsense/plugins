@@ -166,6 +166,17 @@ POSSIBILITY OF SUCH DAMAGE.
             }
         );
 
+        $("#grid-certoptions").UIBootgrid(
+            {   search:'/api/haproxy/settings/search_certoptions',
+                get:'/api/haproxy/settings/get_certoption/',
+                set:'/api/haproxy/settings/set_certoption/',
+                add:'/api/haproxy/settings/add_certoption/',
+                del:'/api/haproxy/settings/del_certoption/',
+                options: {
+                }
+            }
+        );
+
         $("#grid-errorfiles").UIBootgrid(
             {   search:'/api/haproxy/settings/search_errorfiles',
                 get:'/api/haproxy/settings/get_errorfile/',
@@ -570,6 +581,7 @@ POSSIBILITY OF SUCH DAMAGE.
             {% endif %}
             <li><a data-toggle="tab" id="backends-tab" href="#backends">{{ lang._('Backend Pools') }}</a></li>
             <li><a data-toggle="tab" href="#frontends">{{ lang._('Public Services') }}</a></li>
+            <li><a data-toggle="tab" href="#certoptions">{{ lang._('Certificate Options') }}</a></li>
         </ul>
     </li>
 
@@ -680,6 +692,7 @@ POSSIBILITY OF SUCH DAMAGE.
             <ul>
               <li>{{ lang._('%sBackend Pools:%s The HAProxy backend. Group the %spreviously added servers%s to build a server farm. All servers in a group usually deliver the same content. The Backend Pool cares for health monitoring and load distribution. A Backend Pool must also be configured if you only have a single server. The same Backend Pool may be used for multiple Public Services.') | format('<b>', '</b>', '<b>', '</b>') }}</li>
               <li>{{ lang._('%sPublic Services:%s The HAProxy frontend. The Public Service listens for client connections, optionally applies rules and forwards client request data to the selected Backend Pool for load balancing or proxying. Every Public Service needs to be connected to a %spreviously created Backend Pool%s.') | format('<b>', '</b>', '<b>', '</b>') }}</li>
+              <li>{{ lang._('%sCertificate Options:%s Optional SSL settings for individual certificates of a Public Service, for example to require a client certificate only for a single domain. They need to be selected in a %sPublic Service%s, otherwise they are ignored.') | format('<b>', '</b>', '<b>', '</b>') }}</li>
             </ul>
             <p>{{ lang._('Remember to add firewall rules for all configured Public Services.') }}</p>
             <p>{{ lang._('Note that it is possible to directly add options to the HAProxy configuration by using the "option pass-through", a setting that is available for several configuration items. It allows you to implement configurations that are currently not officially supported by this plugin. It is strongly discouraged to rely on this feature. Please report missing features on our GitHub page!') | format('<b>', '</b>') }}</p>
@@ -1013,6 +1026,32 @@ POSSIBILITY OF SUCH DAMAGE.
         </table>
     </div>
 
+    <div id="certoptions" class="tab-pane fade">
+        <table id="grid-certoptions" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogCertoption" data-editAlert="haproxyChangeMessage">
+            <thead>
+            <tr>
+                <th data-column-id="certoptionid" data-type="number"  data-visible="false">{{ lang._('Certificate Options ID') }}</th>
+                <th data-column-id="name" data-type="string">{{ lang._('Name') }}</th>
+                <th data-column-id="clientAuthVerify" data-type="string">{{ lang._('Client Verification') }}</th>
+                <th data-column-id="description" data-type="string">{{ lang._('Description') }}</th>
+                <th data-column-id="commands" data-width="7em" data-formatter="commands" data-sortable="false">{{ lang._('Commands') }}</th>
+                <th data-column-id="uuid" data-type="string" data-identifier="true"  data-visible="false">{{ lang._('ID') }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            </tbody>
+            <tfoot>
+            <tr>
+                <td></td>
+                <td>
+                    <button data-action="add" type="button" class="btn btn-xs btn-default"><span class="fa fa-plus"></span></button>
+                    <button data-action="deleteSelected" type="button" class="btn btn-xs btn-default"><span class="fa fa-trash-o"></span></button>
+                </td>
+            </tr>
+            </tfoot>
+        </table>
+    </div>
+
     <div id="errorfiles" class="tab-pane fade">
         <table id="grid-errorfiles" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogErrorfile" data-editAlert="haproxyChangeMessage">
             <thead>
@@ -1246,6 +1285,7 @@ POSSIBILITY OF SUCH DAMAGE.
 {{ partial("layout_partials/base_dialog",['fields':formDialogUser,'id':'DialogUser','label':lang._('Edit User')])}}
 {{ partial("layout_partials/base_dialog",['fields':formDialogGroup,'id':'DialogGroup','label':lang._('Edit Group')])}}
 {{ partial("layout_partials/base_dialog",['fields':formDialogLua,'id':'DialogLua','label':lang._('Edit Lua Script')])}}
+{{ partial("layout_partials/base_dialog",['fields':formDialogCertoption,'id':'DialogCertoption','label':lang._('Edit Certificate Options')])}}
 {{ partial("layout_partials/base_dialog",['fields':formDialogErrorfile,'id':'DialogErrorfile','label':lang._('Edit Error Message')])}}
 {{ partial("layout_partials/base_dialog",['fields':formDialogFcgi,'id':'DialogFcgi','label':lang._('Edit FastCGI Application')])}}
 {{ partial("layout_partials/base_dialog",['fields':formDialogMapfile,'id':'DialogMapfile','label':lang._('Edit Map File')])}}

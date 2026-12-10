@@ -32,6 +32,7 @@
 namespace OPNsense\HAProxy;
 
 use OPNsense\Base\BaseModel;
+use OPNsense\Base\Messages\Message;
 
 /**
  * Class HAProxy
@@ -39,6 +40,30 @@ use OPNsense\Base\BaseModel;
  */
 class HAProxy extends BaseModel
 {
+    /**
+     * {@inheritdoc}
+     */
+    public function performValidation($validateFullModel = false)
+    {
+        $messages = parent::performValidation($validateFullModel);
+
+        foreach ($this->certoptions->certoption->iterateItems() as $certoption) {
+            if (!$validateFullModel && !$certoption->isFieldChanged()) {
+                continue;
+            }
+            $key = $certoption->__reference;
+            $verify = (string)$certoption->clientAuthVerify;
+            if (in_array($verify, ['optional', 'required']) && (string)$certoption->clientAuthCAs === '') {
+                $messages->appendMessage(new Message(
+                    gettext('At least one Certificate Authority is required to verify client certificates.'),
+                    $key . '.clientAuthCAs'
+                ));
+            }
+        }
+
+        return $messages;
+    }
+
     /**
      * check if module is enabled
      * @param $checkFrontends bool enable in-depth check (1 or more active frontends)

@@ -293,6 +293,14 @@ class Diff(SyncWithTarget):
             # add to crt-list
             for cert in diff['add']:
                 messages = []
+                # runtime API cannot add the per-certificate options, requires a reload
+                if cert.get('ssl_options'):
+                    messages.append("Skipped: certificate has per-certificate SSL options, apply the configuration to add it.")
+                    sync_item['add'].append({
+                        'cert': cert['certfile'],
+                        'messages': messages
+                    })
+                    continue
                 output = self._execute_remote_cmd(cmds.addToSslCrtList, crt_list=diff['path'], certfile=cert['certfile'])
                 messages.append(output)
                 sync_item['add'].append({
@@ -457,7 +465,8 @@ class CertList(SyncWithTarget):
             cert_obj = self._get_local_cert_by_path(cert_path)
             diff['add'].append({
                 "certfile": cert_path,
-                "meta": cert_obj.local
+                "meta": cert_obj.local,
+                "ssl_options": cert_obj.ssl_options
             })
         diff['add_count'] = len(diff['add'])
 
@@ -496,11 +505,12 @@ class CertList(SyncWithTarget):
 class Cert(SyncWithTarget):
     """ Represents a haproxy ssl-cert  """
 
-    def __init__(self, path, pem, cert_id=None):
+    def __init__(self, path, pem, cert_id=None, ssl_options=False):
         super().__init__()
         self._path = path
         self._pem = pem
         self._cert_id = cert_id
+        self._ssl_options = ssl_options
         self._local = self._get_local_state()
         self._remote = self._get_remote_state(cmds.showSslCert, certfile=self._path)
         self._diff = self._calc_diff()
@@ -512,6 +522,10 @@ class Cert(SyncWithTarget):
     @property
     def cert_id(self):
         return self._cert_id
+
+    @property
+    def ssl_options(self):
+        return self._ssl_options
 
     @property
     def pem(self):
@@ -704,7 +718,12 @@ def get_crt_lists_from_config(configfile):
             if cert_data['default']:
                 default_cert = cert_data['path']
 
-            certs.append(Cert(path=cert_data['path'], pem=full_cert, cert_id=cert_id))
+            certs.append(Cert(
+                path=cert_data['path'],
+                pem=full_cert,
+                cert_id=cert_id,
+                ssl_options=bool(cert_data.get('ssl_options', False))
+            ))
 
         params = {
             'path': frontend['crt_list_path'],
