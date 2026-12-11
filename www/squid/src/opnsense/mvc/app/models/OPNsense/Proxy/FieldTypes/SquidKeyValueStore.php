@@ -1,0 +1,151 @@
+<?php
+
+/*
+ * Copyright (C) 2026 Deciso B.V.
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+namespace OPNsense\Proxy\FieldTypes;
+
+use OPNsense\Base\FieldTypes\BaseListField;
+
+/**
+ * Class SquidKeyValueStore, use a json encoded file as selection list
+ * @package OPNsense\Base\FieldTypes
+ */
+class SquidKeyValueStore extends BaseListField
+{
+    /**
+     * @var null source field
+     */
+    private $internalSourceField = null;
+
+    /**
+     * @var null source file pattern
+     */
+    private $internalSourceFile = null;
+
+    /**
+     * @var bool automatically select all when none is selected
+     */
+    private $internalSelectAll = false;
+
+    /**
+     * @var bool sort by value (default is by key)
+     */
+     private $internalSortByValue = false;
+
+    /**
+     * @var array cache configd responses for the lifetime of this object
+     */
+    protected static $internalStaticContent = [];
+
+    /**
+     * @param string $value source field, pattern for source file
+     */
+    public function setSourceField($value)
+    {
+        $this->internalSourceField = $value;
+    }
+
+    /**
+     * @param string $value optionlist content to use
+     */
+    public function setSourceFile($value)
+    {
+        $this->internalSourceFile = $value;
+    }
+
+    /**
+     * @param string $value automatically select all when none is selected
+     */
+    public function setSelectAll($value)
+    {
+        if (strtoupper(trim($value)) == 'Y') {
+            $this->internalSelectAll = true;
+        } else {
+            $this->internalSelectAll = false;
+        }
+    }
+
+    /**
+     * populate selection data
+     */
+    protected function actionPostLoadingEvent()
+    {
+        $data = null;
+        $sourcefield = null;
+        if (isset($this->internalParentNode->{$this->internalSourceField})) {
+            $sourcefield = basename($this->internalParentNode->{$this->internalSourceField});
+        }
+
+        if ($this->internalSourceFile != null && $sourcefield != null) {
+            $sourcefile = sprintf($this->internalSourceFile, $sourcefield);
+        } else {
+            $sourcefile = $this->internalSourceFile;
+        }
+        $cachename = $sourcefile != null;
+        if ($sourcefile != null && is_file($sourcefile)) {
+            if (isset(static::$internalStaticContent[$cachename])) {
+                $data = static::$internalStaticContent[$cachename];
+            } else {
+                $data = json_decode(file_get_contents($sourcefile), true) ?? [];
+            }
+        }
+        if ($data != null) {
+            static::$internalStaticContent[$cachename] = $data;
+
+            // Support optgroups
+            $this->internalOptionList = [];
+            foreach ($data as $key => $value) {
+                if (!is_array($value)) {
+                    // flat form: { "id": "Label" }
+                    $this->internalOptionList[$key] = $value;
+                } else {
+                    // grouped form: { "Group": { "id": "Label", ... } }
+                    foreach ($value as $subkey => $subval) {
+                        $this->internalOptionList[$subkey] = [
+                            'optgroup' => gettext($key),
+                            'value' => $subval,
+                        ];
+                    }
+                }
+            }
+
+            if ($this->internalSelectAll && $this->internalValue == "") {
+                $this->internalValue = implode(',', array_keys($this->internalOptionList));
+            }
+        }
+    }
+
+    /**
+     * get valid options, descriptions and selected value
+     * @return array
+     */
+    public function getNodeData()
+    {
+        ksort($this->internalOptionList);
+        return parent::getNodeData();
+    }
+}
