@@ -44,30 +44,39 @@ class ServiceController extends ApiMutableServiceControllerBase
 
     public function reconfigureAction()
     {
+        // Cold Apply needs a preference edit; ordinary Start only launches the daemon.
         if (!$this->request->isPost()) {
             return ['status' => 'failed'];
         }
         $reply = json_decode(trim((new Backend())->configdRun('tailscale apply')), true);
+        $reply = is_array($reply) ? $reply : [];
         if (($reply['status'] ?? '') === 'ok') {
             return ['status' => 'ok'];
         }
         $messages = [
             'busy' => gettext('Another Tailscale operation is in progress. Try again shortly.'),
             'configuration_changed' => gettext('Tailscale settings changed during Apply. Try again.'),
-            'enable_mismatch' => gettext('The Tailscale enable setting does not match the service configuration. Check for an rc override or try Apply again.'),
+            'enable_mismatch' => gettext(
+                'Tailscale enable settings disagree. Check for an rc override or try Apply again.'
+            ),
             'render_failed' => gettext('Unable to generate the Tailscale service configuration. Check the system log.'),
             'stop_failed' => gettext('Unable to stop the Tailscale service. Check the system log.'),
             'start_failed' => gettext('Unable to start the Tailscale service. Check the system log.'),
-            'localapi_unavailable' => gettext('Tailscale started but its local API did not become ready. Try Apply again once the service is ready.'),
-            'edit_failed' => gettext('The Tailscale service is running, but its preferences could not be applied. Check the system log.'),
-            'edit_timeout' => gettext('Tailscale did not confirm the preference edit before the deadline. Check the active settings before retrying.'),
-            'invalid_relay_port' => gettext('The Peer Relay port must be between 0 and 65535.'),
-            'invalid_relay_mode' => gettext('The Peer Relay mode is invalid.')
+            'localapi_unavailable' => gettext(
+                'The Tailscale local API did not become ready. Try Apply again once the service is ready.'
+            ),
+            'edit_failed' => gettext(
+                'Tailscale is running, but its preferences could not be applied. Check the system log.'
+            ),
+            'edit_timeout' => gettext(
+                'Tailscale did not confirm the preference edit. Check the active settings before retrying.'
+            ),
         ];
+        $reason = $reply['reason'] ?? '';
         return [
             'status' => 'failed',
-            'status_msg' => $messages[$reply['reason'] ?? ''] ??
-                gettext('Unable to apply Tailscale settings. Check the system log.')
+            'status_msg' => $messages[is_string($reason) ? $reason : ''] ??
+                gettext('Unable to apply Tailscale settings. Check the system log.'),
         ];
     }
 }

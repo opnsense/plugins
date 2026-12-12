@@ -57,5 +57,4 @@ class SettingsController extends ApiMutableModelControllerBase
     {
         return $this->delBase("subnets.subnet4", $uuid);
     }
-
 }

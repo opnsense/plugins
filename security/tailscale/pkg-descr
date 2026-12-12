@@ -8,8 +8,11 @@ Plugin Changelog
 
 1.5
 
-* apply preferences without restarting the daemon; request enrollment explicitly on the Authentication page
-* add controls for Tailscale Peer Relay
+* apply preferences without restarting a running daemon; restart after Apply for listen-port or routing-mode changes
+* boot and restart restore the daemon's saved profile; click Apply after updating or restoring plugin settings to update active preferences
+* enrollment keys in a restored configuration no longer log in at boot; request enrollment on the Authentication page, where browser login links replace the URL previously shown in Status
+* for delegated enrollment, grant the separate Tailscale: Authentication privilege
+* API clients should use POST service/reconfigure instead of settings/reload
 
 1.4
 

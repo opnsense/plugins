@@ -1,8 +1,6 @@
 <script type="text/javascript">
     $( document ).ready(function() {
-        mapDataToFormUI({'frmAuthentication':"/api/tailscale/authentication/get"}).done(function(data) {
-            updateServiceControlUI('tailscale');
-        });
+        mapDataToFormUI({'frmAuthentication':"/api/tailscale/authentication/get"});
 
         function showLoginResult(data) {
             const result = $('#tailscaleLoginResult').empty();
@@ -29,14 +27,19 @@
             onPreAction: function() {
                 $('#tailscaleLoginResult').empty().hide();
                 const dfObj = new $.Deferred();
-                saveFormToEndpoint("/api/tailscale/authentication/set", 'frmAuthentication', function () { dfObj.resolve(); }, true, function () { dfObj.reject(); });
+                saveFormToEndpoint(
+                    '/api/tailscale/authentication/set',
+                    'frmAuthentication',
+                    function() { dfObj.resolve(); },
+                    true,
+                    function() { dfObj.reject(); }
+                );
                 return dfObj;
             },
-            onAction: function(data, status) {
+            onAction: function(data) {
                 if (data && data.status === 'ok') {
                     showLoginResult(data);
                 }
-                updateServiceControlUI('tailscale');
             }
         });
 

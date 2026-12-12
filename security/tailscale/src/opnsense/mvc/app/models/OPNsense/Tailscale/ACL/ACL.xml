@@ -1,6 +1,6 @@
 <acl>
     <page-tailscale-config>
-        <name>Tailscale</name>
+        <name>Tailscale: Settings and Status</name>
         <patterns>
             <pattern>ui/tailscale/settings/*</pattern>
             <pattern>ui/tailscale/status/*</pattern>
@@ -9,4 +9,11 @@
             <pattern>api/tailscale/status/*</pattern>
         </patterns>
     </page-tailscale-config>
+    <page-tailscale-authentication>
+        <name>Tailscale: Authentication</name>
+        <patterns>
+            <pattern>ui/tailscale/authentication/*</pattern>
+            <pattern>api/tailscale/authentication/*</pattern>
+        </patterns>
+    </page-tailscale-authentication>
 </acl>

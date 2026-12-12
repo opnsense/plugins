@@ -1,5 +1,31 @@
 #!/usr/local/bin/python3
 
+"""
+Copyright (C) 2026 Aaron Blair
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+"""
+
 import fcntl
 import json
 import re
@@ -32,48 +58,52 @@ def operation():
 
 def configuration():
     tailscale = ElementTree.parse(CONFIG).find('./OPNsense/tailscale')
-    return tailscale if tailscale is not None else ElementTree.Element('tailscale')
+    if tailscale is None:
+        return ElementTree.Element('tailscale')
+    return tailscale
 
 
 def run(command, timeout):
-    return subprocess.run(command, timeout=timeout, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    return subprocess.run(
+        command, timeout=timeout, stdin=subprocess.DEVNULL,
+        capture_output=True, text=True,
+    )
 
 
 def require(command, timeout, failure):
     try:
         result = run(command, timeout)
     except subprocess.TimeoutExpired:
-        raise ActionError('edit_timeout' if failure == 'edit_failed' else failure) from None
+        reason = 'edit_timeout' if failure == 'edit_failed' else failure
+        raise ActionError(reason) from None
     if result.returncode:
         details = result.stderr.strip().splitlines()
         if details:
-            safe = re.sub(r'(?i)[a-z][a-z0-9+.-]*://\S+|\btskey-[\w-]+', '<redacted>', details[-1])
+            safe = re.sub(
+                r'(?i)[a-z][a-z0-9+.-]*://\S+|\btskey-[\w-]+',
+                '<redacted>', details[-1],
+            )
             syslog.syslog(syslog.LOG_ERR, f'{failure}: {safe[:300]}')
         raise ActionError(failure)
     return result.stdout.strip()
 
 
 def preference_args(settings):
+    def boolean_flag(name, default='0'):
+        return 'true' if settings.findtext(name, default) == '1' else 'false'
+
     options = {
-        'accept-dns': 'true' if settings.findtext('acceptDNS', '1') == '1' else 'false',
-        'accept-routes': 'true' if settings.findtext('acceptSubnetRoutes') == '1' else 'false',
-        'advertise-exit-node': 'true' if settings.findtext('advertiseExitNode') == '1' else 'false',
-        'ssh': 'true' if settings.findtext('enableSSH') == '1' else 'false',
+        'accept-dns': boolean_flag('acceptDNS', '1'),
+        'accept-routes': boolean_flag('acceptSubnetRoutes'),
+        'advertise-exit-node': boolean_flag('advertiseExitNode'),
+        'ssh': boolean_flag('enableSSH'),
         'exit-node': settings.findtext('useExitNode', '').strip(),
         'advertise-routes': ','.join(
-            subnet.text.strip() for subnet in settings.findall('subnets/subnet4/subnet') if subnet.text
+            subnet.text.strip()
+            for subnet in settings.findall('subnets/subnet4/subnet')
+            if subnet.text
         ),
     }
-    relay = settings.findtext('relayMode') or 'unmanaged'
-    if relay == 'disabled':
-        options['relay-server-port'] = ''
-    elif relay == 'enabled':
-        port = settings.findtext('relayPort') or '40000'
-        if not port.isascii() or not port.isdecimal() or len(port) > 5 or int(port) > 65535:
-            raise ActionError('invalid_relay_port')
-        options['relay-server-port'] = port
-    elif relay != 'unmanaged':
-        raise ActionError('invalid_relay_mode')
     return [f'--{flag}={value}' for flag, value in options.items()]
 
 
@@ -81,7 +111,10 @@ def wait_for_localapi():
     deadline = time.monotonic() + 5
     while (remaining := deadline - time.monotonic()) > 0:
         try:
-            result = run([TAILSCALE, 'status', '--json', '--peers=false'], min(1, remaining))
+            result = run(
+                [TAILSCALE, 'status', '--json', '--peers=false'],
+                min(1, remaining),
+            )
             if result.returncode == 0:
                 return
         except subprocess.TimeoutExpired:
@@ -92,15 +125,21 @@ def wait_for_localapi():
 
 def saved_settings():
     settings = configuration().find('settings')
-    return settings if settings is not None else ElementTree.Element('settings')
+    if settings is None:
+        return ElementTree.Element('settings')
+    return settings
 
 
 def apply():
     settings = saved_settings()
-    rendered = require([CONFIGCTL, 'template', 'reload', 'OPNsense/Tailscale'], 15, 'render_failed')
+    rendered = require(
+        [CONFIGCTL, 'template', 'reload', 'OPNsense/Tailscale'],
+        15, 'render_failed',
+    )
     if rendered != 'OK':
         raise ActionError('render_failed')
-    if ElementTree.tostring(settings) != ElementTree.tostring(saved_settings()):
+    current_settings = ElementTree.tostring(saved_settings())
+    if ElementTree.tostring(settings) != current_settings:
         raise ActionError('configuration_changed')
     enabled = run([RC, 'enabled'], 5).returncode == 0
     if enabled != (settings.findtext('enabled') == '1'):
@@ -130,8 +169,12 @@ def main():
         result = {'status': 'ok'}
     except ActionError as error:
         result = {'status': 'failed', 'reason': str(error)}
-    except (OSError, ElementTree.ParseError, subprocess.TimeoutExpired) as error:
-        syslog.syslog(syslog.LOG_ERR, f'Unable to apply Tailscale settings: {type(error).__name__}')
+    except (OSError, ElementTree.ParseError,
+            subprocess.TimeoutExpired) as error:
+        syslog.syslog(
+            syslog.LOG_ERR,
+            f'Unable to apply Tailscale settings: {type(error).__name__}',
+        )
         result = {'status': 'failed', 'reason': 'apply_failed'}
     print(json.dumps(result))
 
