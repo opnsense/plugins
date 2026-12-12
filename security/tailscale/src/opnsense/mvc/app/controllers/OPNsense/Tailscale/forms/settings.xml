@@ -10,13 +10,13 @@
         <label>Login timeout</label>
         <type>text</type>
         <advanced>true</advanced>
-        <help>Maximum time to wait for successful login, in seconds. Set to 0 to wait indefinitely, however this may prevent OPNsense booting completely if the Tailscale control plane is unavailable. Default is 10 seconds.</help>
+        <help>Seconds to wait for an explicit login request (maximum 30). A value of 0 uses the 10-second default. Login may continue after the request returns.</help>
     </field>
     <field>
         <id>settings.listenPort</id>
         <label>Listen Port</label>
         <type>text</type>
-        <help>UDP port to listen on for WireGuard and peer-to-peer traffic.</help>
+        <help>UDP port to listen on for WireGuard and peer-to-peer traffic. Apply, then restart Tailscale to change the active port.</help>
     </field>
     <field>
         <id>settings.acceptDNS</id>
@@ -51,9 +51,21 @@
     </field>
     <field>
         <id>settings.disableSNAT</id>
-        <label>Disable SNAT</label>
+        <label>FreeBSD kernel routing</label>
         <advanced>true</advanced>
         <type>checkbox</type>
-        <help>Disable source NAT to disable subnet routing (experimental).</help>
+        <help>Selects FreeBSD kernel routing for advertised subnets after a service restart. This setting does not change the profile's saved SNAT preference.</help>
+    </field>
+    <field>
+        <id>settings.relayMode</id>
+        <label>Peer Relay</label>
+        <type>dropdown</type>
+        <help>Unmanaged keeps the saved Tailscale setting. Enabled configures the relay listener; grant relay access in your tailnet policy and use a fixed UDP port if you need a firewall rule. Disabled turns off the relay listener.</help>
+    </field>
+    <field>
+        <id>settings.relayPort</id>
+        <label>Peer Relay UDP Port</label>
+        <type>text</type>
+        <help>Used only when Peer Relay is enabled. Set to 0 for an available port selected by Tailscale.</help>
     </field>
 </form>
