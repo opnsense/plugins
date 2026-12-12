@@ -41,4 +41,42 @@ class ServiceController extends ApiMutableServiceControllerBase
     protected static $internalServiceEnabled = 'enabled';
     protected static $internalServiceTemplate = 'OPNsense/Tailscale';
     protected static $internalServiceName = 'tailscale';
+
+    public function reconfigureAction()
+    {
+        // Cold Apply needs a preference edit; ordinary Start only launches the daemon.
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
+        $reply = json_decode(trim((new Backend())->configdRun('tailscale apply')), true);
+        $reply = is_array($reply) ? $reply : [];
+        if (($reply['status'] ?? '') === 'ok') {
+            return ['status' => 'ok'];
+        }
+        $messages = [
+            'busy' => gettext('Another Tailscale operation is in progress. Try again shortly.'),
+            'configuration_changed' => gettext('Tailscale settings changed during Apply. Try again.'),
+            'enable_mismatch' => gettext(
+                'Tailscale enable settings disagree. Check for an rc override or try Apply again.'
+            ),
+            'render_failed' => gettext('Unable to generate the Tailscale service configuration. Check the system log.'),
+            'stop_failed' => gettext('Unable to stop the Tailscale service. Check the system log.'),
+            'start_failed' => gettext('Unable to start the Tailscale service. Check the system log.'),
+            'localapi_unavailable' => gettext(
+                'The Tailscale local API did not become ready. Try Apply again once the service is ready.'
+            ),
+            'edit_failed' => gettext(
+                'Tailscale is running, but its preferences could not be applied. Check the system log.'
+            ),
+            'edit_timeout' => gettext(
+                'Tailscale did not confirm the preference edit. Check the active settings before retrying.'
+            ),
+        ];
+        $reason = $reply['reason'] ?? '';
+        return [
+            'status' => 'failed',
+            'status_msg' => $messages[is_string($reason) ? $reason : ''] ??
+                gettext('Unable to apply Tailscale settings. Check the system log.'),
+        ];
+    }
 }

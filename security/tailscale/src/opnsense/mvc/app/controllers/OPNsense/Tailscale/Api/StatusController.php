@@ -39,7 +39,8 @@ class StatusController extends ApiMutableModelControllerBase
     public function statusAction()
     {
         $response = json_decode(trim((new Backend())->configdRun('tailscale tailscale-status')), true);
-        if ($response !== null) {
+        if (is_array($response)) {
+            unset($response['AuthURL']);
             return $response;
         }
         return ['error' => 'Unable to determine Tailscale status, is the service running?'];
