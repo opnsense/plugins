@@ -71,6 +71,8 @@ class ServiceController extends ApiMutableServiceControllerBase
             'edit_timeout' => gettext(
                 'Tailscale did not confirm the preference edit. Check the active settings before retrying.'
             ),
+            'invalid_relay_port' => gettext('The Peer Relay port must be between 0 and 65535.'),
+            'invalid_relay_mode' => gettext('The Peer Relay mode is invalid.'),
         ];
         $reason = $reply['reason'] ?? '';
         return [

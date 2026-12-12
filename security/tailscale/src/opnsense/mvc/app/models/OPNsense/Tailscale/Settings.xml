@@ -36,6 +36,21 @@
             <Default>0</Default>
             <Required>Y</Required>
         </disableSNAT>
+        <relayMode type="OptionField">
+            <Default>unmanaged</Default>
+            <Required>Y</Required>
+            <OptionValues>
+                <unmanaged>Unmanaged</unmanaged>
+                <disabled>Disabled</disabled>
+                <enabled>Enabled</enabled>
+            </OptionValues>
+        </relayMode>
+        <relayPort type="IntegerField">
+            <Default>40000</Default>
+            <MinimumValue>0</MinimumValue>
+            <MaximumValue>65535</MaximumValue>
+            <Required>Y</Required>
+        </relayPort>
         <subnets>
             <subnet4 type="ArrayField">
                 <subnet type="NetworkField">
