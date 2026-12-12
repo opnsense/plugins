@@ -41,7 +41,9 @@ class AuthenticationController extends ApiMutableModelControllerBase
         $reply = json_decode(trim((new Backend())->configdRun('tailscale ' . $action)), true);
         $reply = is_array($reply) ? $reply : [];
         $messages = [
-            'running' => gettext('The Tailscale profile is running. Click Apply in Settings to apply saved preferences.'),
+            'running' => gettext(
+                'The Tailscale profile is running. Click Apply in Settings to apply saved preferences.'
+            ),
             'needs_approval' => gettext(
                 'Approve this device in the tailnet admin console, then check its login status.'
             ),
@@ -49,10 +51,13 @@ class AuthenticationController extends ApiMutableModelControllerBase
             'not_started' => gettext('No login is in progress. Select Save and Log In to request login.'),
             'pending' => gettext(
                 'Login has not completed. Check the login status again shortly. '
-                . 'If an enrollment key has expired or already been used, replace it or clear the field to use browser login.'
+                . 'If an enrollment key has expired or already been used, replace it or clear the field '
+                . 'to use browser login.'
             ),
             'busy' => gettext('Another Tailscale operation is in progress. Try again shortly.'),
-            'not_ready' => gettext('The Tailscale profile is not ready for login. Check the service status and try again.'),
+            'not_ready' => gettext(
+                'The Tailscale profile is not ready for login. Check the service status and try again.'
+            ),
             'enable_first' => gettext('Enable Tailscale and click Apply in Settings before requesting login.'),
             'stopped' => gettext('The Tailscale profile has been stopped. Resume it explicitly from the console.'),
             'different_control' => gettext(
