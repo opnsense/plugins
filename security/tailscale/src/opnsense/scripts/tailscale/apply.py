@@ -104,6 +104,19 @@ def preference_args(settings):
             if subnet.text
         ),
     }
+    relay_mode = settings.findtext('relayMode') or 'unmanaged'
+    if relay_mode == 'disabled':
+        # An explicit empty value clears the saved relay listener.
+        options['relay-server-port'] = ''
+    elif relay_mode == 'enabled':
+        # 0 lets Tailscale select an available UDP port.
+        port = settings.findtext('relayPort') or '40000'
+        if (not port.isascii() or not port.isdecimal()
+                or len(port) > 5 or int(port) > 65535):
+            raise ActionError('invalid_relay_port')
+        options['relay-server-port'] = port
+    elif relay_mode != 'unmanaged':
+        raise ActionError('invalid_relay_mode')
     return [f'--{flag}={value}' for flag, value in options.items()]
 
 

@@ -56,4 +56,16 @@
         <type>checkbox</type>
         <help>Selects FreeBSD kernel routing for advertised subnets after a service restart. This setting does not change the profile's saved SNAT preference.</help>
     </field>
+    <field>
+        <id>settings.relayMode</id>
+        <label>Peer Relay</label>
+        <type>dropdown</type>
+        <help>Unmanaged keeps the saved Tailscale setting. Enabled configures the relay listener; grant relay access in your tailnet policy and use a fixed UDP port if you need a firewall rule. Disabled turns off the relay listener.</help>
+    </field>
+    <field>
+        <id>settings.relayPort</id>
+        <label>Peer Relay UDP Port</label>
+        <type>text</type>
+        <help>Used only when Peer Relay is enabled. Set to 0 for an available port selected by Tailscale.</help>
+    </field>
 </form>
