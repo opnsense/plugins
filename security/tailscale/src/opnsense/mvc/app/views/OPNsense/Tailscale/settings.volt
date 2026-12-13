@@ -62,6 +62,7 @@
     <div class="content-box">
         <div class="col-md-12">
             <br/>
+            <p>{{ lang._('Click Apply to update Tailscale preferences, including after restoring settings. Starting or restarting the service only loads the preferences saved by the daemon.') }}</p>
             <button class="btn btn-primary" id="reconfigureAct"
                 data-endpoint='/api/tailscale/service/reconfigure'
                 data-label="{{ lang._('Apply') }}"
