@@ -47,7 +47,7 @@ class Telemetry:
         """
         self._file_handle.seek(0)
         file_handle_stamp = None
-        max_age = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=self._init_last_days)
+        max_age = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(days=self._init_last_days)
         try:
             file_handle_stamp = datetime.datetime.fromtimestamp(
                 float(self._file_handle.readline()), tz=datetime.UTC
