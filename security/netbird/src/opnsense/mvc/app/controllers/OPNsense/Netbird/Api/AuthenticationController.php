@@ -56,6 +56,12 @@ class AuthenticationController extends ApiMutableModelControllerBase
 
         $status = json_decode((string)$backend->configdRun('netbird status-json'), true);
         if (json_last_error() === JSON_ERROR_NONE && ($status['management']['connected'] ?? false) === true) {
+            if (trim($usedKey) === '') {
+                return [
+                    'result' => '',
+                    'connected' => true,
+                ];
+            }
             /* registering with a new setup key requires a fresh login */
             $backend->configdRun('netbird down');
         }
