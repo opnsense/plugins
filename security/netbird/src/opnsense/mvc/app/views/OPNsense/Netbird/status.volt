@@ -60,7 +60,7 @@
                 if (parts.length === 2) break;
             }
 
-            return `${parts.join(" ")} ago`;
+            return `${parts.join(" ")} {{ lang._('ago') }}`;
         }
 
         function formatBytes(bytes) {
@@ -111,8 +111,8 @@
             const fmtConn = (obj) => {
                 const { connected, url, error } = obj || {};
                 return connected
-                    ? `Connected${url ? ` to ${url}` : ''}`
-                    : `Disconnected${error ? `, reason: ${error}` : ''}`;
+                    ? `{{ lang._('Connected') }}${url ? ` (${url})` : ''}`
+                    : `{{ lang._('Disconnected') }}${error ? `: ${error}` : ''}`;
             };
 
             const fmtList = (items, fmtFn, fallback) =>
@@ -120,54 +120,61 @@
 
             const managementStr = fmtConn(status.management);
             const signalStr = fmtConn(status.signal);
-            const interfaceType = status.usesKernelInterface ? "Kernel" : status.netbirdIp ? "Userspace" : "N/A";
-            const interfaceIp = status.netbirdIp || "N/A";
+            const interfaceType = status.usesKernelInterface
+                ? "{{ lang._('Kernel') }}"
+                : status.netbirdIp ? "{{ lang._('Userspace') }}" : "{{ lang._('N/A') }}";
+            const interfaceIp = status.netbirdIp || "{{ lang._('N/A') }}";
 
             const relaysStr = fmtList(
                 status.relays?.details,
                 r => {
-                    const state = r.available ? "Available" : "Unavailable";
-                    return `[${r.uri}] is ${state}${r.error ? `, reason: ${r.error}` : ""}`;
+                    const state = r.available ? "{{ lang._('Available') }}" : "{{ lang._('Unavailable') }}";
+                    return `${r.uri}: ${state}${r.error ? ` (${r.error})` : ""}`;
                 },
-                `${status.relays?.available || 0}/${status.relays?.total || 0} Available`
+                `${status.relays?.available || 0}/${status.relays?.total || 0} {{ lang._('Available') }}`
             );
 
             const dnsGroups = status.dnsServers || [];
             const dnsStr = fmtList(
                 status.dnsServers,
                 g => {
-                    const servers = g.servers?.join(", ") || "N/A";
+                    const servers = g.servers?.join(", ") || "{{ lang._('N/A') }}";
                     const domains = g.domains?.join(", ") || ".";
-                    const state = g.enabled ? "Available" : "Unavailable";
-                    return `[${servers}] for [${domains}] is ${state}${g.error ? `, reason: ${g.error}` : ""}`;
+                    const state = g.enabled ? "{{ lang._('Available') }}" : "{{ lang._('Unavailable') }}";
+                    return `${servers} (${domains}): ${state}${g.error ? ` (${g.error})` : ""}`;
                 },
-                `${dnsGroups.filter(g => g.enabled).length}/${dnsGroups.length} Available`
+                `${dnsGroups.filter(g => g.enabled).length}/${dnsGroups.length} {{ lang._('Available') }}`
             );
 
             let sshServerSummary = "-";
             if (status.sshServer && typeof status.sshServer === "object") {
                 const sessionCount = Array.isArray(status.sshServer.sessions) ? status.sshServer.sessions.length : 0;
                 sshServerSummary = status.sshServer.enabled
-                    ? `Enabled (${sessionCount} active session${sessionCount === 1 ? "" : "s"})`
-                    : "Disabled";
+                    ? `{{ lang._('Enabled') }} (${sessionCount})`
+                    : "{{ lang._('Disabled') }}";
             }
 
-            let quantumStr = "Disabled";
+            let pqEnabled = false;
+            let quantumStr = "{{ lang._('Disabled') }}";
             if (status.mlkemEnabled) {
-                quantumStr = status.mlkemStrict ? "ML-KEM (strict)" : "ML-KEM (permissive)";
+                pqEnabled = true;
+                quantumStr = status.mlkemStrict
+                    ? "ML-KEM ({{ lang._('strict') }})"
+                    : "ML-KEM ({{ lang._('permissive') }})";
             } else if (status.quantumResistance) {
+                pqEnabled = true;
                 quantumStr = status.quantumResistancePermissive
-                    ? "Rosenpass (permissive)"
-                    : "Rosenpass (strict)";
+                    ? "Rosenpass ({{ lang._('permissive') }})"
+                    : "Rosenpass ({{ lang._('strict') }})";
             }
             const connectedPeers = (status.peers?.details || []).filter(
                 p => String(p.status || '').toLowerCase() === 'connected'
             );
-            if (quantumStr !== "Disabled" && connectedPeers.length > 0) {
+            if (pqEnabled && connectedPeers.length > 0) {
                 const pqCount = connectedPeers.filter(p => p.quantumResistance === true).length;
-                quantumStr += ` (${pqCount}/${connectedPeers.length} connected peers protected)`;
+                quantumStr += ` (${pqCount}/${connectedPeers.length} {{ lang._('protected') }})`;
             }
-            const peersCountStr = `${status.peers?.connected || 0}/${status.peers?.total || 0} Connected`;
+            const peersCountStr = `${status.peers?.connected || 0}/${status.peers?.total || 0} {{ lang._('Connected') }}`;
 
             const rows = [
                 ["{{ lang._('Daemon version') }}", status.daemonVersion || "-"],
@@ -181,7 +188,7 @@
                 ["{{ lang._('NetBird IP') }}", interfaceIp],
                 ["{{ lang._('Interface type') }}", interfaceType],
                 ["{{ lang._('Quantum resistance') }}", quantumStr],
-                ["{{ lang._('Lazy connection') }}", status.lazyConnectionEnabled ? "true" : "false"],
+                ["{{ lang._('Lazy connection') }}", status.lazyConnectionEnabled ? "{{ lang._('Enabled') }}" : "{{ lang._('Disabled') }}"],
                 ["{{ lang._('SSH server') }}", sshServerSummary],
                 ["{{ lang._('Networks') }}", status.networks?.length ? status.networks.join(", ") : "-"],
                 ["{{ lang._('Peers count') }}", peersCountStr],
@@ -271,7 +278,7 @@
 
                 const $fqdn = $('<span></span>').text(getOrDefault(peer.fqdn));
                 if (peer.publicKey) {
-                    $fqdn.attr('title', `Public key: ${peer.publicKey}`);
+                    $fqdn.attr('title', `{{ lang._('Public key') }}: ${peer.publicKey}`);
                 }
 
                 const peerStatus = getOrDefault(peer.status);
