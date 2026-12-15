@@ -68,13 +68,13 @@
     </field>
     <field>
         <type>header</type>
-        <label>Routing &amp; Traffic Handling</label>
+        <label>Routing and Traffic Handling</label>
     </field>
     <field>
         <id>settings.routing.trafficHandling</id>
         <label>Traffic Handling</label>
         <type>dropdown</type>
-        <help>NetBird mode enforces NetBird's access policies and routed networks automatically. OPNsense mode hands traffic to OPNsense so you control firewall rules, NAT, and routing yourself (assign the NetBird interface under Interfaces -&gt; Assignments).</help>
+        <help>NetBird mode enforces NetBird's access policies and routed networks automatically. OPNsense mode hands traffic to OPNsense so you control firewall rules, NAT, and routing yourself (assign the NetBird interface under Interfaces: Assignments).</help>
     </field>
     <field>
         <id>settings.routing.acceptServerRoutes</id>
@@ -109,7 +109,7 @@
         <id>settings.dns.enable</id>
         <label>Enable Host DNS Management</label>
         <type>checkbox</type>
-        <help>Allow NetBird to modify resolv.conf on this firewall (conflicts with OPNsense DNS management). Tip: leave this off and configure Services -&gt; Unbound DNS -&gt; Query Forwarding for your NetBird domain pointing to the second-to-last IP of your NetBird subnet (e.g. 100.64.255.254) when using NetBird mode.</help>
+        <help>Allow NetBird to modify resolv.conf on this firewall (conflicts with OPNsense DNS management). Tip: leave this off and configure Services: Unbound DNS: Query Forwarding for your NetBird domain pointing to the second-to-last IP of your NetBird subnet (e.g. 100.64.255.254) when using NetBird mode.</help>
     </field>
     <field>
         <type>header</type>
