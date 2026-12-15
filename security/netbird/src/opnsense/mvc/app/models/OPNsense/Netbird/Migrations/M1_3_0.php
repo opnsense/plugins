@@ -35,14 +35,20 @@ use OPNsense\Netbird\Settings;
 class M1_3_0 extends BaseModelMigration
 {
     /*
-     * Legacy Rosenpass nodes are no longer part of the model.
-     * Obsolete nodes (enableRosenpass, rosenpassPermissive)
+     * Legacy firewall and Rosenpass nodes are no longer part of the model.
+     * Obsolete nodes (firewall, enableRosenpass, rosenpassPermissive)
      * are dropped when the model is serialized after the migration.
      */
     public function run($model)
     {
         if ($model instanceof Settings) {
             $raw = Config::getInstance()->object()->OPNsense->netbird->settings ?? null;
+            $firewall = $raw->firewall ?? null;
+            if ($firewall !== null) {
+                $model->routing->trafficHandling = (string)$firewall->allowConfig === '0' ? 'opnsense' : 'netbird';
+                $model->routing->blockInbound = (string)$firewall->blockInboundConnection === '1' ? '1' : '0';
+            }
+
             $pq = $raw->postquantum ?? null;
             if ($pq !== null && (string)$pq->enableRosenpass === '1') {
                 $model->postquantum->mode = (string)$pq->rosenpassPermissive === '1'

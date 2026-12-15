@@ -46,16 +46,6 @@
                 <Required>Y</Required>
             </forceRelay>
         </general>
-        <firewall>
-            <allowConfig type="BooleanField">
-                <Default>1</Default>
-                <Required>Y</Required>
-            </allowConfig>
-            <blockInboundConnection type="BooleanField">
-                <Default>0</Default>
-                <Required>Y</Required>
-            </blockInboundConnection>
-        </firewall>
         <ssh>
             <enable type="BooleanField">
                 <Default>0</Default>
@@ -84,23 +74,35 @@
         </ssh>
         <dns>
             <enable type="BooleanField">
-                <Default>1</Default>
+                <Default>0</Default>
                 <Required>Y</Required>
             </enable>
         </dns>
         <routing>
-            <accessLan type="BooleanField">
-                <Default>1</Default>
+            <trafficHandling type="OptionField">
+                <Default>netbird</Default>
                 <Required>Y</Required>
-            </accessLan>
-            <acceptClientRoutes type="BooleanField">
-                <Default>1</Default>
-                <Required>Y</Required>
-            </acceptClientRoutes>
+                <OptionValues>
+                    <netbird>NetBird mode (userspace filter and forwarder)</netbird>
+                    <opnsense>OPNsense mode (pf and kernel routing)</opnsense>
+                </OptionValues>
+            </trafficHandling>
             <acceptServerRoutes type="BooleanField">
                 <Default>1</Default>
                 <Required>Y</Required>
             </acceptServerRoutes>
+            <accessLan type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </accessLan>
+            <blockInbound type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </blockInbound>
+            <acceptClientRoutes type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </acceptClientRoutes>
         </routing>
         <postquantum>
             <mode type="OptionField">

@@ -91,6 +91,8 @@ class Settings extends BaseModel
         }
         $config['IFaceBlackList'] = array_values(array_unique($blacklist));
 
+        $opnsenseMode = (string)$this->routing->trafficHandling === 'opnsense';
+
         $config['NetworkMonitor'] = (string)$this->general->networkMonitor === '1';
         $config['DisableAutoConnect'] = (string)$this->general->disableAutoConnect === '1';
         $config['ForceRelay'] = (string)$this->general->forceRelay === '1';
@@ -100,12 +102,12 @@ class Settings extends BaseModel
         $config['EnableSSHLocalPortForwarding'] = (string)$this->ssh->enableLocalPortForwarding === '1';
         $config['EnableSSHRemotePortForwarding'] = (string)$this->ssh->enableRemotePortForwarding === '1';
         $config['DisableSSHAuth'] = (string)$this->ssh->enableAuth !== '1';
-        $config['DisableFirewall'] = (string)$this->firewall->allowConfig !== '1';
-        $config['BlockInbound'] = (string)$this->firewall->blockInboundConnection === '1';
+        $config['DisableFirewall'] = $opnsenseMode;
+        $config['DisableServerRoutes'] = $opnsenseMode || (string)$this->routing->acceptServerRoutes !== '1';
+        $config['BlockInbound'] = (string)$this->routing->blockInbound === '1';
         $config['DisableDNS'] = (string)$this->dns->enable !== '1';
         $config['BlockLANAccess'] = (string)$this->routing->accessLan !== '1';
         $config['DisableClientRoutes'] = (string)$this->routing->acceptClientRoutes !== '1';
-        $config['DisableServerRoutes'] = (string)$this->routing->acceptServerRoutes !== '1';
         $pqMode = (string)$this->postquantum->mode;
         $config['MLKEMEnabled'] = $pqMode === 'mlkem_permissive' || $pqMode === 'mlkem_strict';
         $config['MLKEMStrict'] = $pqMode === 'mlkem_strict';
