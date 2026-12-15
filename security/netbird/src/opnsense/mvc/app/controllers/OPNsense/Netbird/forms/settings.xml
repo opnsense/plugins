@@ -18,9 +18,10 @@
     <field>
         <id>settings.general.ipmapping</id>
         <label>Force IP Mapping</label>
-        <type>text</type>
-        <hint>12.34.56.78</hint>
-        <help>Forces external IPs maps between local addresses and interfaces. You can specify a comma-separated list with the following: a single IP (12.34.56.78), IP/IP (12.34.56.78/10.0.0.1) or IP/device (12.34.56.80/em1). Leave empty for automatic mapping.</help>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Advertise static public IPv4 addresses to peers instead of automatic STUN discovery (public-IP, public-IP/local-IP, or public-IP/interface, e.g. 203.0.113.10/em0).</help>
         <advanced>true</advanced>
     </field>
     <field>

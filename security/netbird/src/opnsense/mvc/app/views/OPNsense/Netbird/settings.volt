@@ -30,6 +30,7 @@
 <script>
     $(document).ready(() => {
         mapDataToFormUI({'frmSettings': '/api/netbird/settings/get'}).done(() => {
+            formatTokenizersUI();
             $('.selectpicker').selectpicker('refresh');
             updateServiceControlUI('netbird');
         });
