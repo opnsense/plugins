@@ -30,6 +30,7 @@ namespace OPNsense\Nginx\Api;
 
 use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\Core\Backend;
+use OPNsense\Core\Config;
 
 class SettingsController extends ApiMutableModelControllerBase
 {
@@ -784,6 +785,7 @@ class SettingsController extends ApiMutableModelControllerBase
      */
     private function regenerate_hostname_map($uuid = null)
     {
+        Config::getInstance()->lock();
         $old_uuids = $uuid != null
             ? $this->getModel()->find_sni_hostname_upstream_map_entry_uuids($uuid)
             : null;
@@ -801,6 +803,7 @@ class SettingsController extends ApiMutableModelControllerBase
      */
     private function regenerate_ipacl($uuid = null)
     {
+        Config::getInstance()->lock();
         $old_uuids = $uuid != null
             ? $this->getModel()->find_ip_acl_uuids($uuid)
             : null;
