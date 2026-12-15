@@ -13,7 +13,15 @@
         <id>settings.general.wireguardPort</id>
         <label>WireGuard Port</label>
         <type>text</type>
-        <help>Wireguard interface listening port</help>
+        <help>UDP port for the WireGuard interface (use 0 for automatic port selection).</help>
+    </field>
+    <field>
+        <id>settings.general.mtu</id>
+        <label>MTU</label>
+        <type>text</type>
+        <hint>1280</hint>
+        <help>MTU for the WireGuard interface (default 1280, range 576-8192).</help>
+        <advanced>true</advanced>
     </field>
     <field>
         <id>settings.general.ipmapping</id>
@@ -22,6 +30,34 @@
         <style>tokenize</style>
         <allownew>true</allownew>
         <help>Advertise static public IPv4 addresses to peers instead of automatic STUN discovery (public-IP, public-IP/local-IP, or public-IP/interface, e.g. 203.0.113.10/em0).</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>settings.general.ifaceBlacklist</id>
+        <label>Interface Blacklist</label>
+        <type>select_multiple</type>
+        <help>Interfaces NetBird should ignore when discovering peer connection paths (for example, internal VLANs or backup WANs).</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>settings.general.networkMonitor</id>
+        <label>Network Monitor</label>
+        <type>checkbox</type>
+        <help>Monitor network changes and reconnect automatically when interfaces or routes change.</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>settings.general.disableAutoConnect</id>
+        <label>Disable Auto-Connect</label>
+        <type>checkbox</type>
+        <help>Do not connect automatically when the NetBird service starts.</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>settings.general.forceRelay</id>
+        <label>Force Relay</label>
+        <type>checkbox</type>
+        <help>Force all peer connections through relay servers instead of direct P2P.</help>
         <advanced>true</advanced>
     </field>
     <field>
