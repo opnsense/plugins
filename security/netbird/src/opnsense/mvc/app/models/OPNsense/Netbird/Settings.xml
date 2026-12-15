@@ -1,7 +1,7 @@
 <model>
     <mount>//OPNsense/netbird/settings</mount>
     <description>NetBird settings</description>
-    <version>1.2.0</version>
+    <version>1.3.0</version>
     <items>
         <general>
             <enable type="BooleanField">
@@ -78,14 +78,17 @@
             </acceptServerRoutes>
         </routing>
         <postquantum>
-            <enableRosenpass type="BooleanField">
-                <Default>0</Default>
+            <mode type="OptionField">
+                <Default>off</Default>
                 <Required>Y</Required>
-            </enableRosenpass>
-            <rosenpassPermissive type="BooleanField">
-                <Default>0</Default>
-                <Required>Y</Required>
-            </rosenpassPermissive>
+                <OptionValues>
+                    <off>Disabled</off>
+                    <mlkem_permissive>ML-KEM (permissive, recommended)</mlkem_permissive>
+                    <mlkem_strict>ML-KEM (strict)</mlkem_strict>
+                    <rosenpass_permissive>Rosenpass (permissive, deprecated)</rosenpass_permissive>
+                    <rosenpass_strict>Rosenpass (strict, deprecated)</rosenpass_strict>
+                </OptionValues>
+            </mode>
         </postquantum>
         <syslog>
             <logLevel type="OptionField">
