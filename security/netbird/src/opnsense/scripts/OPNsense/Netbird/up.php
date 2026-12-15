@@ -29,10 +29,12 @@
 
 require_once 'script/load_phalcon.php';
 
+use OPNsense\Core\Shell;
+
 $auth = new \OPNsense\Netbird\Authentication();
 $settings = new \OPNsense\Netbird\Settings();
 
-if ($settings->syncConfig() === false) {
+if (!$settings->syncConfig()) {
     echo json_encode(['ok' => false, 'output' => 'Failed to synchronize NetBird configuration.']) . "\n";
     exit(1);
 }
@@ -40,83 +42,41 @@ if ($settings->syncConfig() === false) {
 $managementUrl = trim((string)$auth->managementUrl->getValue());
 $setupKey = trim((string)$auth->setupKey->getValue());
 
-if ($setupKey !== '') {
-    putenv('NB_SETUP_KEY=' . $setupKey);
-} else {
+if ($setupKey === '') {
+    $status = json_decode(Shell::shell_safe('/usr/local/bin/netbird status --json'), true);
+    $daemonStatus = is_array($status) ? (string)($status['daemonStatus'] ?? '') : '';
+    if (in_array($daemonStatus, ['NeedsLogin', 'LoginFailed', 'SessionExpired'], true)) {
+        echo json_encode(['ok' => false, 'output' => 'Setup key is required to register this peer.']) . "\n";
+        exit(1);
+    }
     putenv('NB_SETUP_KEY');
+} else {
+    putenv('NB_SETUP_KEY=' . $setupKey);
 }
 
-$args = ['--no-browser'];
-if ($managementUrl !== '') {
-    $args[] = '-m ' . escapeshellarg($managementUrl);
-}
+$cmd = $managementUrl !== ''
+    ? Shell::exec_safe('/usr/bin/timeout 30 /usr/local/bin/netbird up --no-browser -m %s', [$managementUrl])
+    : Shell::exec_safe('/usr/bin/timeout 30 /usr/local/bin/netbird up --no-browser');
 
-$process = proc_open(
-    'exec /usr/local/bin/netbird up ' . implode(' ', $args) . ' 2>&1',
-    [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w']],
-    $pipes
-);
-if (!is_resource($process)) {
-    echo json_encode(['ok' => false, 'output' => 'Failed to start netbird up']) . "\n";
-    exit(1);
-}
+$lines = [];
+$exitCode = 0;
+exec($cmd . ' </dev/null 2>&1', $lines, $exitCode);
+$output = trim(implode("\n", $lines));
 
-/* read until exit, but give up after 30s or when NetBird falls back to an SSO prompt */
-stream_set_blocking($pipes[1], false);
-$output = '';
-$ssoPromptDetected = false;
-$timedOut = false;
-$readFailed = false;
-$deadline = microtime(true) + 30.0;
-
-while (true) {
-    if (microtime(true) >= $deadline) {
-        $timedOut = true;
-        break;
-    }
-    $read = [$pipes[1]];
-    $write = $except = null;
-    $ready = @stream_select($read, $write, $except, 1);
-    if ($ready === false) {
-        $readFailed = true;
-        break;
-    }
-    if ($ready === 0) {
-        continue;
-    }
-    $chunk = (string)fread($pipes[1], 4096);
-    $output .= $chunk;
-    if (
-        $setupKey === '' &&
-        (stripos($output, 'Please do the SSO login') !== false ||
-            stripos($output, 'use this URL to log in') !== false)
-    ) {
-        $ssoPromptDetected = true;
-        break;
-    }
-    if ($chunk === '' && feof($pipes[1])) {
-        break;
-    }
-}
-
-$terminated = $timedOut || $ssoPromptDetected || $readFailed;
-if ($terminated) {
-    proc_terminate($process, 9);
-}
-fclose($pipes[1]);
-$exitCode = proc_close($process);
-
-if ($ssoPromptDetected) {
+if (
+    $setupKey === '' &&
+    (stripos($output, 'Please do the SSO login') !== false ||
+        stripos($output, 'use this URL to log in') !== false)
+) {
     echo json_encode(['ok' => false, 'output' => 'Setup key is required to register this peer.']) . "\n";
     exit(1);
 }
 
-$output = trim($output);
-if ($timedOut) {
+if ($exitCode === 124) {
     $output = ($output !== '' ? $output . "\n" : '') . 'Timed out waiting for netbird up.';
 }
 
-$ok = !$terminated && $exitCode === 0;
+$ok = $exitCode === 0;
 if (!$ok && $output === '') {
     $output = "netbird up failed (exit $exitCode).";
 }
