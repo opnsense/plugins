@@ -19,6 +19,16 @@ other peers.
 Plugin Changelog
 ================
 
+1.4
+
+* Added post-quantum ML-KEM support alongside deprecated Rosenpass options
+* Revamped status page and dropped unused Status model
+* Added dashboard widget
+* Hardened setup key handling and cleared legacy stored keys on upgrade
+* Fixed external IP mapping (NATExternalIPs) and hardened atomic config sync
+* Added MTU, interface blacklist, force relay, network monitor, disable auto-connect, and SSH options
+* Refined ACL patterns for log access and reordered menu
+
 1.3
 
 * Added netbird_devices() so that wt0 is a volatile interface (contributed by Myah Mitchell)
