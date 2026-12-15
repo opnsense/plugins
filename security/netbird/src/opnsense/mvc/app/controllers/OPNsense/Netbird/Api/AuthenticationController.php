@@ -102,6 +102,39 @@ class AuthenticationController extends ApiMutableModelControllerBase
         ];
     }
 
+    /**
+     * Move a registered peer to the network the stored setup key belongs to. This runs in a single request,
+     * as the client may lose access to this firewall halfway through.
+     */
+    public function reconnectAction(): array
+    {
+        if (!$this->request->isPost()) {
+            return ['result' => 'failed'];
+        }
+        $this->throwReadOnly();
+
+        $setupKey = (string)(Config::getInstance()->object()->OPNsense->netbird->authentication->setupKey ?? '');
+        if (trim($setupKey) === '') {
+            return [
+                'result' => gettext('A setup key is required to change the NetBird network.'),
+                'connected' => false,
+            ];
+        }
+
+        /*
+         * A management server that still knows this peer logs it in with its existing identity and ignores the
+         * setup key, so "down" and "up" alone would return to the previous network.
+         */
+        if (trim((string)(new Backend())->configdRun('netbird deregister')) !== 'OK') {
+            return [
+                'result' => gettext('Unable to deregister from the current NetBird network.'),
+                'connected' => false,
+            ];
+        }
+
+        return $this->upAction();
+    }
+
     public function downAction(): array
     {
         if (!$this->request->isPost()) {

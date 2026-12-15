@@ -29,6 +29,7 @@ Plugin Changelog
 * Added MTU, interface blacklist, force relay, network monitor, disable auto-connect, and SSH options
 * Refined ACL patterns for log access and reordered menu
 * Ask for confirmation before disconnecting NetBird
+* Added a button to move a connected firewall to another NetBird network
 
 1.3
 

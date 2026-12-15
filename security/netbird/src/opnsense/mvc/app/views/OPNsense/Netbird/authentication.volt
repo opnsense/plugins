@@ -36,6 +36,7 @@
             const updateUI = (isConnected) => {
                 const $connectBtn = $("#connectBtn");
                 const $disconnectBtn = $("#disconnectBtn");
+                const $reconnectBtn = $("#reconnectBtn");
 
                 $("#netbird-actions").toggleClass("hidden", !isEnabled);
 
@@ -57,6 +58,7 @@
 
                 $connectBtn.toggleClass("hidden", !isEnabled || isConnected);
                 $disconnectBtn.toggleClass("hidden", !isEnabled || !isConnected);
+                $reconnectBtn.toggleClass("hidden", !isEnabled || !isConnected);
                 $("#authentication\\.setupKey").attr(
                     "placeholder",
                     isConnected
@@ -99,6 +101,25 @@
         return dfObj;
     }
 
+    function saveAuthentication() {
+        const dfObj = new $.Deferred();
+        saveFormToEndpoint("/api/netbird/authentication/set", 'frmAuthentication', () => {
+            dfObj.resolve();
+        }, true, () => {
+            dfObj.reject();
+        });
+        return dfObj;
+    }
+
+    function onConnectResult(data) {
+        if (data?.connected) {
+            $("#authentication\\.setupKey").val("");
+        }
+        const output = data?.connected ? '' : (data?.result || '');
+        updateServiceControlUI('netbird');
+        updateNetBirdStatusUI(output, !data?.connected);
+    }
+
     $(document).ready(() => {
         $("#authentication\\.setupKey").attr("placeholder", "XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX");
         mapDataToFormUI({
@@ -109,23 +130,23 @@
         });
 
         $("#connectBtn").SimpleActionButton({
+            onPreAction: saveAuthentication,
+            onAction: onConnectResult
+        });
+
+        $("#reconnectBtn").SimpleActionButton({
             onPreAction: () => {
-                const dfObj = new $.Deferred();
-                saveFormToEndpoint("/api/netbird/authentication/set", 'frmAuthentication', () => {
-                    dfObj.resolve();
-                }, true, () => {
-                    dfObj.reject();
-                });
-                return dfObj;
-            },
-            onAction: (data) => {
-                if (data?.connected) {
-                    $("#authentication\\.setupKey").val("");
+                if ($("#authentication\\.setupKey").val().trim() === '') {
+                    BootstrapDialog.warning("{{ lang._('Enter a setup key of the NetBird network to change to first.') }}");
+                    return (new $.Deferred()).reject();
                 }
-                const output = data?.connected ? '' : (data?.result || '');
-                updateServiceControlUI('netbird');
-                updateNetBirdStatusUI(output, !data?.connected);
-            }
+                return confirmTunnelDrop(
+                    "{{ lang._('Change NetBird network') }}",
+                    "{{ lang._('This removes the firewall from its current NetBird network and registers it again using the management URL and setup key entered here. If that fails, the firewall stays disconnected. If you are reaching it through NetBird, make sure you have another way in.') }}",
+                    "{{ lang._('Reconnect') }}"
+                ).then(saveAuthentication);
+            },
+            onAction: onConnectResult
         });
 
         $("#disconnectBtn").SimpleActionButton({
@@ -161,6 +182,12 @@
                 data-endpoint="/api/netbird/authentication/down"
                 data-label="{{ lang._('Disconnect') }}"
                 data-error-title="{{ lang._('Error disconnecting NetBird') }}"
+                type="button"
+            ></button>
+            <button class="btn btn-default hidden" id="reconnectBtn"
+                data-endpoint="/api/netbird/authentication/reconnect"
+                data-label="{{ lang._('Reconnect with new credentials') }}"
+                data-error-title="{{ lang._('Error connecting NetBird') }}"
                 type="button"
             ></button>
             <br/><br/>
