@@ -70,8 +70,11 @@ class Settings extends BaseModel
         $config['BlockLANAccess'] = (string)$this->routing->accessLan !== '1';
         $config['DisableClientRoutes'] = (string)$this->routing->acceptClientRoutes !== '1';
         $config['DisableServerRoutes'] = (string)$this->routing->acceptServerRoutes !== '1';
-        $config['RosenpassEnabled'] = (string)$this->postquantum->enableRosenpass === '1';
-        $config['RosenpassPermissive'] = (string)$this->postquantum->rosenpassPermissive === '1';
+        $pqMode = (string)$this->postquantum->mode;
+        $config['MLKEMEnabled'] = $pqMode === 'mlkem_permissive' || $pqMode === 'mlkem_strict';
+        $config['MLKEMStrict'] = $pqMode === 'mlkem_strict';
+        $config['RosenpassEnabled'] = $pqMode === 'rosenpass_permissive' || $pqMode === 'rosenpass_strict';
+        $config['RosenpassPermissive'] = $pqMode === 'rosenpass_permissive';
 
         $encoded = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         $dir = dirname($target);

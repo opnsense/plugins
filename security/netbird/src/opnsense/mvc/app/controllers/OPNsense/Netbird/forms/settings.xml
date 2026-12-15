@@ -118,16 +118,10 @@
         <label>Post-Quantum</label>
     </field>
     <field>
-        <id>settings.postquantum.enableRosenpass</id>
-        <label>Enable Rosenpass</label>
-        <type>checkbox</type>
-        <help>Enable the Rosenpass to provide post-quantum secure connections (Experimental)</help>
-    </field>
-    <field>
-        <id>settings.postquantum.rosenpassPermissive</id>
-        <label>Rosenpass Permissive Mode</label>
-        <type>checkbox</type>
-        <help>Enable Rosenpass permissive mode</help>
+        <id>settings.postquantum.mode</id>
+        <label>Post-Quantum Protection</label>
+        <type>dropdown</type>
+        <help>Enable post-quantum WireGuard key exchange. Permissive mode allows fallback for peers without support while strict requires it. NetBird Management may enforce a stricter account-wide ML-KEM minimum.</help>
     </field>
     <field>
         <type>header</type>
