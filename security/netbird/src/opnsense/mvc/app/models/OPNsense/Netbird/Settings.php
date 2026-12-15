@@ -32,9 +32,28 @@
 namespace OPNsense\Netbird;
 
 use OPNsense\Base\BaseModel;
+use OPNsense\Core\Config;
 
 class Settings extends BaseModel
 {
+    /* NetBird's built-in interface blacklist, needed because syncConfig() replaces the whole list */
+    private const DEFAULT_IFACE_BLACKLIST = [
+        'wt0',
+        'wt',
+        'utun',
+        'tun0',
+        'zt',
+        'ZeroTier',
+        'wg',
+        'ts',
+        'Tailscale',
+        'tailscale',
+        'docker',
+        'veth',
+        'br-',
+        'lo',
+    ];
+
     /**
      * Merge the plugin settings into NetBird's config.json. The file is created when missing,
      * NetBird fills in the remaining defaults (keys, management URL) on startup.
@@ -55,10 +74,27 @@ class Settings extends BaseModel
             }
         }
 
-        $config['WgPort'] = (int)(string)$this->general->wireguardPort;
-        $config['ServerSSHAllowed'] = (string)$this->ssh->enable === '1';
+        $wgPort = trim((string)$this->general->wireguardPort);
+        $config['WgIface'] = 'wt0';
+        $config['WgPort'] = $wgPort === '' ? 51820 : (int)$wgPort;
+        $config['MTU'] = (int)(string)$this->general->mtu ?: 1280;
+
         unset($config['IpMapping']); /* written by plugin versions before 1.4, unknown to NetBird */
         $config['NATExternalIPs'] = array_values(array_filter(explode(',', (string)$this->general->ipmapping)));
+
+        $blacklist = self::DEFAULT_IFACE_BLACKLIST;
+        $interfaces = Config::getInstance()->object()->interfaces ?? null;
+        foreach (array_filter(explode(',', (string)$this->general->ifaceBlacklist)) as $ifKey) {
+            if (!empty($interfaces->$ifKey->if)) {
+                $blacklist[] = (string)$interfaces->$ifKey->if;
+            }
+        }
+        $config['IFaceBlackList'] = array_values(array_unique($blacklist));
+
+        $config['NetworkMonitor'] = (string)$this->general->networkMonitor === '1';
+        $config['DisableAutoConnect'] = (string)$this->general->disableAutoConnect === '1';
+        $config['ForceRelay'] = (string)$this->general->forceRelay === '1';
+        $config['ServerSSHAllowed'] = (string)$this->ssh->enable === '1';
         $config['EnableSSHRoot'] = (string)$this->ssh->enableRoot === '1';
         $config['EnableSSHSFTP'] = (string)$this->ssh->enableSFTP === '1';
         $config['EnableSSHLocalPortForwarding'] = (string)$this->ssh->enableLocalPortForwarding === '1';
