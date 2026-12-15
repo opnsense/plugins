@@ -281,8 +281,11 @@ class QFeedsActions:
 
     def logs(self):
         feeds = []
+        for table_name in QFeedsConfig().fw_aliases.keys():
+            feeds.append(table_name)
+
         for feed in self.index.get('feeds', []):
             if feed['type'] == 'ip':
                 feeds.append('__qfeeds_%s' % feed['feed_type'])
 
-        yield ujson.dumps({'rows': PFLogCrawler(feeds).find()})
+        yield ujson.dumps({'rows': PFLogCrawler(self._target_dir, feeds).find()})

@@ -83,13 +83,13 @@ class SettingsController extends ApiMutableModelControllerBase
         if (!empty($data) && !empty($data['rows'])) {
             foreach ($data['rows'] as $row) {
                 $records[] = [
-                    'timestamp' => $row[0],
-                    'interface' => $ifnames[$row[1]] ?? $row[1],
-                    'direction' => $row[2],
-                    'source' => $row[3],
-                    'destination' => $row[4],
-                    'source_port' => $row[5] ?? '',
-                    'destination_port' => $row[6] ?? '',
+                    'timestamp' => date('c', $row['received_at']),
+                    'interface' => $ifnames[$row['interface']] ?? $row['interface'],
+                    'direction' => $row['direction'],
+                    'source' => $row['src_ip'],
+                    'destination' => $row['dst_ip'],
+                    'source_port' => $row['src_port'] ?? '',
+                    'destination_port' => $row['dst_port'] ?? '',
                 ];
             }
         }
