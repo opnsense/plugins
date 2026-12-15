@@ -1,6 +1,10 @@
 {% if helpers.exists('OPNsense.netbird.settings.general.enable') and OPNsense.netbird.settings.general.enable == '1' %}
 netbird_enable="YES"
+{%   if helpers.exists('OPNsense.netbird.settings.general.carpDependOn') and OPNsense.netbird.settings.general.carpDependOn != '' %}
+netbird_skip="YES"
+{%   endif %}
 netbird_setup="/usr/local/sbin/pluginctl -c netbird_sync_config"
+netbird_tun_persist="YES"
 netbird_logfile="syslog"
 netbird_loglevel="{{ helpers.getNodeByTag('OPNsense.netbird.settings.syslog.logLevel')|default('info', true) }}"
 {%   if OPNsense.netbird.settings.general.forceRelay|default('0') == '1' %}

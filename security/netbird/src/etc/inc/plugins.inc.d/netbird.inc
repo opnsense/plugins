@@ -34,20 +34,107 @@ function netbird_enabled()
     return !(new \OPNsense\Netbird\Settings())->general->enable->isEmpty();
 }
 
+function netbird_carp_status(?\OPNsense\Netbird\Settings $settings = null): array
+{
+    $settings ??= new \OPNsense\Netbird\Settings();
+    $carpDependOn = trim((string)$settings->general->carpDependOn);
+
+    if ($carpDependOn === '') {
+        return [
+            'configured' => false,
+            'allowed' => true,
+            'group' => null,
+            'status' => 'NONE',
+        ];
+    }
+
+    $vhid = null;
+    $realIf = '';
+    $vip = (new \OPNsense\Interfaces\Vip())->vip->getChild($carpDependOn);
+    if ($vip !== null && $vip->mode->isEqual('carp')) {
+        $vhid = trim((string)$vip->vhid);
+        $realIf = trim((string)get_real_interface((string)$vip->interface));
+    }
+
+    if ($vhid === null || $vhid === '' || $realIf === '') {
+        return [
+            'configured' => true,
+            'allowed' => false,
+            'group' => null,
+            'status' => 'MISSING',
+        ];
+    }
+
+    $group = sprintf('%s@%s', $vhid, $realIf);
+    $details = legacy_interface_details($realIf);
+    $status = (string)($details['carp'][$vhid]['status'] ?? 'DISABLED');
+
+    return [
+        'configured' => true,
+        'allowed' => $status === 'MASTER',
+        'group' => $group,
+        'status' => $status,
+    ];
+}
+
+function netbird_service_is_running(): bool
+{
+    return isvalidpid('/var/run/netbird.pid');
+}
+
 function netbird_devices()
 {
+    $names = [];
+    if (netbird_enabled()) {
+        $names['wt0'] = [
+            'descr' => 'wt0 (NetBird)',
+            'ifdescr' => 'NetBird',
+            'name' => 'wt0',
+        ];
+    }
+
     return [[
+        'function' => 'netbird_prepare',
+        'typedescr' => gettext('NetBird'),
+        'type' => 'netbird',
         'pattern' => '^wt0$',
         'configurable' => false,
         'spoofmac' => false,
         'volatile' => true,
+        'names' => $names,
+    ]];
+}
+
+function netbird_prepare($device)
+{
+    if ($device === 'wt0' && netbird_enabled()) {
+        if (
+            !does_interface_exist($device) &&
+            mwexecf('/sbin/ifconfig tun create name %s', [$device]) !== 0 &&
+            !does_interface_exist($device)
+        ) {
+            return null;
+        }
+        return $device;
+    }
+
+    return null;
+}
+
+function netbird_xmlrpc_sync()
+{
+    return [[
+        'description' => gettext('NetBird'),
+        'id' => 'netbird',
+        'section' => 'OPNsense.netbird.settings',
+        'services' => ['netbird'],
     ]];
 }
 
 function netbird_services()
 {
     $services = [];
-    if (!netbird_enabled()) {
+    if (!netbird_enabled() && !netbird_service_is_running()) {
         return $services;
     }
 

@@ -19,6 +19,12 @@ other peers.
 Plugin Changelog
 ================
 
+1.5
+
+* Added CARP dependency (HA failover) support with non-blocking CARP/boot syshooks and serialized shutdown hook
+* Added persistent wt0 TUN device support (netbird_tun_persist and boot-time device preparation)
+* Added XMLRPC HA synchronization for NetBird settings
+
 1.4
 
 * Added post-quantum ML-KEM support alongside deprecated Rosenpass options

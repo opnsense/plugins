@@ -32,6 +32,7 @@
 namespace OPNsense\Netbird;
 
 use OPNsense\Base\BaseModel;
+use OPNsense\Base\Messages\Message;
 use OPNsense\Core\Config;
 
 class Settings extends BaseModel
@@ -53,6 +54,26 @@ class Settings extends BaseModel
         'br-',
         'lo',
     ];
+
+    public function performValidation($validateFullModel = false)
+    {
+        $messages = parent::performValidation($validateFullModel);
+
+        if (
+            $validateFullModel ||
+            $this->general->carpDependOn->isFieldChanged() ||
+            $this->general->disableAutoConnect->isFieldChanged()
+        ) {
+            if (!$this->general->carpDependOn->isEmpty() && (string)$this->general->disableAutoConnect === '1') {
+                $messages->appendMessage(new Message(
+                    gettext('Disable Auto-Connect cannot be enabled when Depend on (CARP) is configured.'),
+                    $this->general->disableAutoConnect->__reference
+                ));
+            }
+        }
+
+        return $messages;
+    }
 
     /**
      * Merge the plugin settings into NetBird's config.json. The file is created when missing,
