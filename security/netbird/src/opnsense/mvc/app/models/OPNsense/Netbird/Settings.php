@@ -57,7 +57,8 @@ class Settings extends BaseModel
 
         $config['WgPort'] = (int)(string)$this->general->wireguardPort;
         $config['ServerSSHAllowed'] = (string)$this->ssh->enable === '1';
-        $config['IpMapping'] = (string)$this->general->ipmapping;
+        unset($config['IpMapping']); /* written by plugin versions before 1.4, unknown to NetBird */
+        $config['NATExternalIPs'] = array_values(array_filter(explode(',', (string)$this->general->ipmapping)));
         $config['EnableSSHRoot'] = (string)$this->ssh->enableRoot === '1';
         $config['EnableSSHSFTP'] = (string)$this->ssh->enableSFTP === '1';
         $config['EnableSSHLocalPortForwarding'] = (string)$this->ssh->enableLocalPortForwarding === '1';
