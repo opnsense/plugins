@@ -137,13 +137,13 @@
         $("#reconnectBtn").SimpleActionButton({
             onPreAction: () => {
                 if ($("#authentication\\.setupKey").val().trim() === '') {
-                    BootstrapDialog.warning("{{ lang._('Enter a setup key of the NetBird network to change to first.') }}");
+                    BootstrapDialog.warning("{{ lang._('Enter a setup key for the new NetBird network first.') }}");
                     return (new $.Deferred()).reject();
                 }
                 return confirmTunnelDrop(
                     "{{ lang._('Change NetBird network') }}",
-                    "{{ lang._('This removes the firewall from its current NetBird network and registers it again using the management URL and setup key entered here. If that fails, the firewall stays disconnected. If you are reaching it through NetBird, make sure you have another way in.') }}",
-                    "{{ lang._('Reconnect') }}"
+                    "{{ lang._('This removes the firewall from its current NetBird network and registers it again using the management URL and setup key entered here. If that fails, the firewall stays disconnected. If you are reaching it through NetBird, make sure you have an alternative way to access it.') }}",
+                    "{{ lang._('Change') }}"
                 ).then(saveAuthentication);
             },
             onAction: onConnectResult
@@ -152,7 +152,7 @@
         $("#disconnectBtn").SimpleActionButton({
             onPreAction: () => confirmTunnelDrop(
                 "{{ lang._('Disconnect NetBird') }}",
-                "{{ lang._('This takes the tunnel offline. If you are reaching this firewall through NetBird, you will need another way in to reconnect it.') }}",
+                "{{ lang._('This takes the tunnel offline. If you are reaching this firewall through NetBird, you will need an alternative way to access it.') }}",
                 "{{ lang._('Disconnect') }}"
             ),
             onAction: (data) => {
@@ -186,7 +186,7 @@
             ></button>
             <button class="btn btn-default hidden" id="reconnectBtn"
                 data-endpoint="/api/netbird/authentication/reconnect"
-                data-label="{{ lang._('Reconnect with new credentials') }}"
+                data-label="{{ lang._('Connect with new credentials') }}"
                 data-error-title="{{ lang._('Error connecting NetBird') }}"
                 type="button"
             ></button>

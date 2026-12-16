@@ -113,6 +113,9 @@ class AuthenticationController extends ApiMutableModelControllerBase
         }
         $this->throwReadOnly();
 
+        /* the admin may lose the session through NetBird while this runs, finish the move regardless */
+        ignore_user_abort(true);
+
         $setupKey = (string)(Config::getInstance()->object()->OPNsense->netbird->authentication->setupKey ?? '');
         if (trim($setupKey) === '') {
             return [
@@ -125,9 +128,13 @@ class AuthenticationController extends ApiMutableModelControllerBase
          * A management server that still knows this peer logs it in with its existing identity and ignores the
          * setup key, so "down" and "up" alone would return to the previous network.
          */
-        if (trim((string)(new Backend())->configdRun('netbird deregister')) !== 'OK') {
+        $lines = explode("\n", trim((string)(new Backend())->configdRun('netbird deregister')));
+        if (trim(end($lines)) !== 'OK') {
+            /* the CLI prints its reason; a timeout leaves no output at all */
+            $output = trim(implode("\n", $lines));
             return [
-                'result' => gettext('Unable to deregister from the current NetBird network.'),
+                'result' => gettext('Unable to deregister from the current NetBird network.') .
+                    ($output !== '' ? "\n" . $output : ''),
                 'connected' => false,
             ];
         }
