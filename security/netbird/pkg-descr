@@ -21,7 +21,7 @@ Plugin Changelog
 
 1.5
 
-* Added CARP dependency (HA failover) support with non-blocking CARP/boot syshooks and serialized shutdown hook (contributed by Konstantinos Spartalis)
+* Added CARP dependency (HA failover) support (contributed by Konstantinos Spartalis)
 * Added persistent wt0 TUN device support (netbird_tun_persist and boot-time device preparation) (contributed by Konstantinos Spartalis)
 * Added XMLRPC HA synchronization for NetBird settings (contributed by Konstantinos Spartalis)
 

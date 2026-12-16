@@ -34,54 +34,6 @@ function netbird_enabled()
     return !(new \OPNsense\Netbird\Settings())->general->enable->isEmpty();
 }
 
-function netbird_carp_status(?\OPNsense\Netbird\Settings $settings = null): array
-{
-    $settings ??= new \OPNsense\Netbird\Settings();
-    $carpDependOn = trim((string)$settings->general->carpDependOn);
-
-    if ($carpDependOn === '') {
-        return [
-            'configured' => false,
-            'allowed' => true,
-            'group' => null,
-            'status' => 'NONE',
-        ];
-    }
-
-    $vhid = null;
-    $realIf = '';
-    $vip = (new \OPNsense\Interfaces\Vip())->vip->getChild($carpDependOn);
-    if ($vip !== null && $vip->mode->isEqual('carp')) {
-        $vhid = trim((string)$vip->vhid);
-        $realIf = trim((string)get_real_interface((string)$vip->interface));
-    }
-
-    if ($vhid === null || $vhid === '' || $realIf === '') {
-        return [
-            'configured' => true,
-            'allowed' => false,
-            'group' => null,
-            'status' => 'MISSING',
-        ];
-    }
-
-    $group = sprintf('%s@%s', $vhid, $realIf);
-    $details = legacy_interface_details($realIf);
-    $status = (string)($details['carp'][$vhid]['status'] ?? 'DISABLED');
-
-    return [
-        'configured' => true,
-        'allowed' => $status === 'MASTER',
-        'group' => $group,
-        'status' => $status,
-    ];
-}
-
-function netbird_service_is_running(): bool
-{
-    return isvalidpid('/var/run/netbird.pid');
-}
-
 function netbird_devices()
 {
     $names = [];
@@ -134,7 +86,7 @@ function netbird_xmlrpc_sync()
 function netbird_services()
 {
     $services = [];
-    if (!netbird_enabled() && !netbird_service_is_running()) {
+    if (!netbird_enabled() && !isvalidpid('/var/run/netbird.pid')) {
         return $services;
     }
 

@@ -28,29 +28,17 @@
  */
 
 require_once 'script/load_phalcon.php';
-require_once 'config.inc';
-require_once 'interfaces.inc';
 require_once 'util.inc';
-require_once 'plugins.inc.d/netbird.inc';
 
 use OPNsense\Core\Shell;
 
-$auth = new \OPNsense\Netbird\Authentication();
-$settings = new \OPNsense\Netbird\Settings();
-
-$carp = netbird_carp_status($settings);
-if ($carp['configured'] && !$carp['allowed']) {
-    $msg = $carp['group'] !== null
-        ? sprintf(
-            'NetBird is in CARP standby (%s is %s). ' .
-            'Register this firewall before configuring CARP dependency or while it is CARP MASTER.',
-            $carp['group'],
-            $carp['status']
-        )
-        : 'NetBird is held stopped because the configured CARP virtual IP could not be found.';
-    echo json_encode(['ok' => false, 'output' => $msg]) . "\n";
+if (!isvalidpid('/var/run/netbird.pid')) {
+    echo json_encode(['ok' => false, 'output' => 'NetBird service is not running.']) . "\n";
     exit(1);
 }
+
+$auth = new \OPNsense\Netbird\Authentication();
+$settings = new \OPNsense\Netbird\Settings();
 
 if (!$settings->syncConfig()) {
     echo json_encode(['ok' => false, 'output' => 'Failed to synchronize NetBird configuration.']) . "\n";
