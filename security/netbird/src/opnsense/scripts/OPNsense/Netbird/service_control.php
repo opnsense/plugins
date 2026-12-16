@@ -39,12 +39,14 @@ require_once 'interfaces.inc';
 require_once 'util.inc';
 require_once 'plugins.inc.d/netbird.inc';
 
+openlog('netbird', LOG_ODELAY, LOG_DAEMON);
+
 $ensureTun = static function (): bool {
     if (does_interface_exist('wt0')) {
         return true;
     }
     if (netbird_prepare('wt0') === null) {
-        syslog(LOG_ERR, 'netbird: failed to create persistent tunnel interface wt0');
+        syslog(LOG_ERR, 'failed to create persistent tunnel interface wt0');
         return false;
     }
     require_once 'filter.inc';
@@ -55,7 +57,7 @@ $ensureTun = static function (): bool {
 $rcStart = static function (): int {
     $rc = mwexecfm('/usr/local/etc/rc.d/netbird start </dev/null >/dev/null 2>&1');
     if ($rc !== 0) {
-        syslog(LOG_ERR, sprintf('netbird: failed to start service (exit %d)', $rc));
+        syslog(LOG_ERR, sprintf('failed to start service (exit %d)', $rc));
     }
     return $rc;
 };
@@ -66,11 +68,11 @@ $rcStop = static function (): int {
     }
     $rc = mwexecfm('/usr/local/etc/rc.d/netbird onestop </dev/null >/dev/null 2>&1');
     if ($rc !== 0) {
-        syslog(LOG_ERR, sprintf('netbird: failed to stop service (exit %d)', $rc));
+        syslog(LOG_ERR, sprintf('failed to stop service (exit %d)', $rc));
         return $rc;
     }
     if (netbird_service_is_running()) {
-        syslog(LOG_ERR, 'netbird: service still running after stop');
+        syslog(LOG_ERR, 'service still running after stop');
         return 1;
     }
     return 0;
@@ -79,12 +81,12 @@ $rcStop = static function (): int {
 $logCarpBlocked = static function (array $carp, string $verb): void {
     if ($carp['group'] === null) {
         syslog(LOG_WARNING, sprintf(
-            'netbird: configured CARP virtual IP could not be found; %s netbird',
+            'configured CARP virtual IP could not be found; %s netbird',
             $verb
         ));
     } else {
         syslog(LOG_NOTICE, sprintf(
-            'netbird: CARP VIP %s is %s; %s netbird',
+            'CARP VIP %s is %s; %s netbird',
             $carp['group'],
             $carp['status'],
             $verb
@@ -95,7 +97,7 @@ $logCarpBlocked = static function (array $carp, string $verb): void {
 /* Acquire the lock before config.inc parses config.xml into the Config singleton. */
 $lockHandle = fopen('/var/run/netbird_control.lock', 'c+e');
 if ($lockHandle === false || !flock($lockHandle, LOCK_EX)) {
-    syslog(LOG_ERR, 'netbird: failed to acquire control lock');
+    syslog(LOG_ERR, 'failed to acquire control lock');
     if ($lockHandle !== false) {
         fclose($lockHandle);
     }
@@ -114,6 +116,7 @@ try {
         if ($exitCode === 0) {
             require_once 'script/load_phalcon.php';
             require_once 'config.inc';
+            openlog('netbird', LOG_ODELAY, LOG_DAEMON);
 
             $settings = new \OPNsense\Netbird\Settings();
             $enabled = !$settings->general->enable->isEmpty();
@@ -128,7 +131,7 @@ try {
 
             if (!$ignoreEvent) {
                 if (!$shouldRun) {
-                    if ($action === 'configure' && netbird_service_is_running()) {
+                    if (netbird_service_is_running()) {
                         if ($enabled) {
                             $logCarpBlocked($carp, 'stopping');
                         }
@@ -144,7 +147,7 @@ try {
                 } elseif (!netbird_service_is_running()) {
                     if ($action === 'configure' && $carp['configured']) {
                         syslog(LOG_NOTICE, sprintf(
-                            'netbird: CARP VIP %s is MASTER; starting netbird',
+                            'CARP VIP %s is MASTER; starting netbird',
                             $carp['group']
                         ));
                     }
