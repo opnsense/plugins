@@ -467,6 +467,7 @@
                         <dns_dynv6>dynv6</dns_dynv6>
                         <dns_easydns>EasyDNS</dns_easydns>
                         <dns_edgecenter>EdgeCenter</dns_edgecenter>
+                        <dns_eurodns>EuroDNS</dns_eurodns>
                         <dns_euserv>EUserv</dns_euserv>
                         <dns_exoscale>Exoscale</dns_exoscale>
                         <dns_fornex>Fornex</dns_fornex>
@@ -1259,6 +1260,12 @@
                 <dns_edgecenter_apikey type="TextField">
                     <Required>N</Required>
                 </dns_edgecenter_apikey>
+                <dns_eurodns_app_id type="TextField">
+                    <Required>N</Required>
+                </dns_eurodns_app_id>
+                <dns_eurodns_api_key type="TextField">
+                    <Required>N</Required>
+                </dns_eurodns_api_key>
                 <dns_euserv_user type="TextField">
                     <Required>N</Required>
                 </dns_euserv_user>
