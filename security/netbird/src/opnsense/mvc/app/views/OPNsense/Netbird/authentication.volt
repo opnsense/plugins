@@ -142,7 +142,7 @@
                 }
                 return confirmTunnelDrop(
                     "{{ lang._('Change NetBird network') }}",
-                    "{{ lang._('This removes the firewall from its current NetBird network and registers it again using the management URL and setup key entered here. If that fails, the firewall stays disconnected. If you are reaching it through NetBird, make sure you have an alternative way to access it.') }}",
+                    "{{ lang._('This removes the firewall from its current NetBird network and registers it again using the new management URL and setup key entered here. If that fails, the firewall stays disconnected. If you are reaching it through NetBird, make sure you have an alternative way to access it.') }}",
                     "{{ lang._('Change') }}"
                 ).then(saveAuthentication);
             },

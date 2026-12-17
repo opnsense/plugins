@@ -116,7 +116,7 @@ class AuthenticationController extends ApiMutableModelControllerBase
         /* the admin may lose the session through NetBird while this runs, finish the move regardless */
         ignore_user_abort(true);
 
-        $setupKey = (string)(Config::getInstance()->object()->OPNsense->netbird->authentication->setupKey ?? '');
+        $setupKey = $this->getModel()->setupKey->getValue();
         if (trim($setupKey) === '') {
             return [
                 'result' => gettext('A setup key is required to change the NetBird network.'),
