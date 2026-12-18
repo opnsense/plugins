@@ -11,6 +11,7 @@
               <CacheConfiguration VisibleName="Cache Configuration" url="/ui/haproxy#subtab_haproxy-general-cache"/>
               <Frontends VisibleName="Frontends" url="/ui/haproxy#frontends"/>
               <Backends VisibleName="Backends" url="/ui/haproxy#backends"/>
+              <Certoptions VisibleName="Certificate Options" url="/ui/haproxy#certoptions"/>
               <Servers VisibleName="Servers" url="/ui/haproxy#servers"/>
               <HealthChecks VisibleName="Health Checks" url="/ui/haproxy#healthchecks"/>
               <Actions VisibleName="Actions" url="/ui/haproxy#actions"/>
