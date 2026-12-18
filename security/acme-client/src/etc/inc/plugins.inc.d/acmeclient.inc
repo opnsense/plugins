@@ -41,7 +41,8 @@ function acmeclient_firewall($fw)
     }
 
     $fw->registerAnchor('acme-client/*', 'nat');
-    $fw->registerAnchor('acme-client/*', 'rdr');
+    /* challenges temporarily take precedence over regular port forwards */
+    $fw->registerAnchor('acme-client/*', 'rdr', 0, 'head');
     $fw->registerAnchor('acme-client/*', 'fw');
 }
 

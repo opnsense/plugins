@@ -140,6 +140,9 @@ class ServiceController extends ApiControllerBase
             // generate template
             $backend->configdRun('template reload OPNsense/AcmeClient');
 
+            // add or remove firewall anchors
+            $backend->configdRun('filter reload skip_alias');
+
             // (res)start daemon
             if ($mdlAcme->settings->enabled->__toString() == 1) {
                 if ($runStatus['status'] == "running" && !$force_restart) {
