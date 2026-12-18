@@ -28,8 +28,14 @@
  */
 
 require_once 'script/load_phalcon.php';
+require_once 'util.inc';
 
 use OPNsense\Core\Shell;
+
+if (!isvalidpid('/var/run/netbird.pid')) {
+    echo json_encode(['ok' => false, 'output' => 'NetBird service is not running.']) . "\n";
+    exit(1);
+}
 
 $auth = new \OPNsense\Netbird\Authentication();
 $settings = new \OPNsense\Netbird\Settings();
