@@ -38,6 +38,9 @@ function crowdsec_firewall(Plugin $fw)
 
     $rules_log_enabled = isset($general['rules_log']) && $general['rules_log'];
 
+    $rules_reject = isset($general['rules_reject']) && $general['rules_reject'];
+    $rule_type = $rules_reject ? 'reject' : 'block';
+
     $rules_tag = "";
     if (isset($general['rules_tag'])) {
         $rules_tag = $general['rules_tag'];
@@ -57,7 +60,7 @@ function crowdsec_firewall(Plugin $fw)
                 'descr'      => 'CrowdSec (IPv4) in',
                 'from'       => '<crowdsec_blocklists>',
                 'direction'  => 'in',
-                'type'       => 'block',
+                'type'       => $rule_type,
                 'log'        => $rules_log_enabled,
                 'tag'        => $rules_tag,
                 'quick'      => true
@@ -71,7 +74,7 @@ function crowdsec_firewall(Plugin $fw)
                 'descr'      => 'CrowdSec (IPv4) out',
                 'to'         => '<crowdsec_blocklists>',
                 'direction'  => 'out',
-                'type'       => 'block',
+                'type'       => $rule_type,
                 'log'        => $rules_log_enabled,
                 'tag'        => $rules_tag,
                 'quick'      => true
@@ -85,7 +88,7 @@ function crowdsec_firewall(Plugin $fw)
                 'descr'      => 'CrowdSec (IPv6) in',
                 'from'       => '<crowdsec6_blocklists>',
                 'direction'  => 'in',
-                'type'       => 'block',
+                'type'       => $rule_type,
                 'log'        => $rules_log_enabled,
                 'tag'        => $rules_tag,
                 'quick'      => true
@@ -99,7 +102,7 @@ function crowdsec_firewall(Plugin $fw)
                 'descr'      => 'CrowdSec (IPv6) out',
                 'to'         => '<crowdsec6_blocklists>',
                 'direction'  => 'out',
-                'type'       => 'block',
+                'type'       => $rule_type,
                 'log'        => $rules_log_enabled,
                 'tag'        => $rules_tag,
                 'quick'      => true
