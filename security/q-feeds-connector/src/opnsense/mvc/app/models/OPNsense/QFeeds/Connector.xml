@@ -4,11 +4,14 @@
     <description>QFeeds connector</description>
     <items>
         <general>
-            <apikey type="TextField"/>
+            <apikey type="StrictTextField"/>
             <enable_unbound_bl type="BooleanField"/>
         </general>
         <unbound>
-            <allowlists type="CSVListField"/>
+            <allowlists type="CSVListField">
+                <Mask>/\A[^\r\n]*\z/</Mask>
+                <MaskPerItem>Y</MaskPerItem>
+            </allowlists>
             <source_nets type="NetworkField">
                 <Multiple>Y</Multiple>
                 <Strict>Y</Strict>
