@@ -149,6 +149,9 @@ abstract class Base extends \OPNsense\AcmeClient\LeCommon
 
         LeUtils::log('using challenge type: ' . (string)$this->config->name);
 
+        // Add configuration that is specific to this validation method
+        $this->prepare();
+
         // Issue or renew
         $acme_action = $renew == true ? 'renew' : 'issue';
 
@@ -179,11 +182,13 @@ abstract class Base extends \OPNsense\AcmeClient\LeCommon
           . LeUtils::execSafe('--accountconf %s', $account_conf_file);
         LeUtils::log_debug('running acme.sh command: ' . (string)$acmecmd);
 
-        // Run acme.sh command
-        $result = LeUtils::run_shell_command($acmecmd, $proc_env);
-
-        // Run optional cleanup tasks.
-        $this->cleanup();
+        try {
+            // Run acme.sh command
+            $result = LeUtils::run_shell_command($acmecmd, $proc_env);
+        } finally {
+            // Run optional cleanup tasks.
+            $this->cleanup();
+        }
 
         // acme.sh decided on its own that this cert is not due for renewal
         // yet (e.g. renewal interval or ACME Renewal Information not

@@ -778,7 +778,6 @@ class LeCertificate extends LeCommon
             }
             // strip prefix from key value
             $val->setKey(substr($this->config->keyLength, 4));
-            $val->prepare();
 
             // Store validation object
             $this->validation = $val;

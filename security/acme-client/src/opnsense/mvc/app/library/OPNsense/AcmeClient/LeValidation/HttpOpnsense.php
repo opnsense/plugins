@@ -127,20 +127,14 @@ class HttpOpnsense extends Base implements LeValidationInterface
         }
 
         // Create temporary port forward to allow acme challenges to get through
-        File::file_put_contents("{$configdir}acme_anchor_setup", "rdr-anchor \"acme-client\"\n", 0600);
-        Shell::run_safe('/sbin/pfctl -f %s', ["{$configdir}/acme_anchor_setup"]);
         File::file_put_contents("{$configdir}acme_anchor_rules", $anchor_rules, 0600);
-        Shell::run_safe('/sbin/pfctl -a %s -f %s', ['acme-client', "{$configdir}acme_anchor_rules"]);
+        Shell::run_safe('/sbin/pfctl -a %s -f %s', ["acme-client/{$this->cert_id}", "{$configdir}acme_anchor_rules"]);
     }
 
     public function cleanup()
     {
-        // Flush OPNsense port forward rules.
-        Shell::run_safe('/sbin/pfctl -a %s -F %s', ['acme-client', 'all']);
-
-        // Workaround to solve disconnection issues reported by some users.
-        $backend = new \OPNsense\Core\Backend();
-        $response = $backend->configdRun('filter reload');
+        // Remove temporary port forward
+        Shell::run_safe('/sbin/pfctl -a %s -F %s', ["acme-client/{$this->cert_id}", 'all']);
         return true;
     }
 }
