@@ -110,8 +110,8 @@ function dhcpd_services()
         $pconfig = [];
         $pconfig['name'] = 'dhcpd6';
         $pconfig['description'] = gettext('ISC DHCPv6');
-        $pconfig['php']['restart'] = ['dhcpd_dhcp6_configure'];
-        $pconfig['php']['start'] = ['dhcpd_dhcp6_configure'];
+        $pconfig['php']['restart'] = ['dhcpd_dhcp6_service_configure'];
+        $pconfig['php']['start'] = ['dhcpd_dhcp6_service_configure'];
         $pconfig['pidfile'] = '/var/dhcpd/var/run/dhcpdv6.pid';
         $services[] = $pconfig;
     }
@@ -163,6 +163,11 @@ function dhcpd_dhcp_configure($verbose = false, $family = null, $ignorelist = []
     if ($family == null || $family == 'inet6') {
         dhcpd_dhcp6_configure($verbose, $ignorelist);
     }
+}
+
+function dhcpd_dhcp6_service_configure($verbose = false)
+{
+    dhcpd_dhcp_configure($verbose, 'inet6');
 }
 
 function dhcpd_dhcp4_configure($verbose = false)
