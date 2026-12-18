@@ -164,8 +164,47 @@ POSSIBILITY OF SUCH DAMAGE.
             });
         }
 
+        function showDiffBulk() {
+            const rows = $("#grid-certificates").bootgrid("getSelectedRows");
+            if (rows != undefined && rows.length > 0) {
+                showDiffDialog({'frontend_ids': rows.join()});
+            }
+        }
+
+        function applyDiffBulk() {
+            const rows = $("#grid-certificates").bootgrid("getSelectedRows");
+            const all_rows = $("#grid-certificates").bootgrid("getCurrentRows");
+            let requested_count = 0;
+            all_rows.forEach(function(row) {
+                if (rows.indexOf(row.id) != -1) {
+                    requested_count += row.total_count;
+                }
+            });
+            if (rows != undefined && rows.length > 0) {
+                applyDiffDialog({'frontend_ids': rows.join()}, requested_count);
+            }
+        }
+
         const grid_certificates = $("#grid-certificates").UIBootgrid({
             search: '/api/haproxy/maintenance/search_certificate_diff',
+            datakey: 'id', // rows are keyed by 'id', not the default 'uuid'
+            // bulk actions: the grid renders footer buttons only from registered commands
+            commands: {
+                'show-diff-bulk': {
+                    method: showDiffBulk,
+                    classname: 'fa fa-fw fa-info-circle',
+                    title: "{{ lang._('Show diff (bulk)') }}",
+                    footer: true,
+                    sequence: 10
+                },
+                'apply-diff-bulk': {
+                    method: applyDiffBulk,
+                    classname: 'fa fa-fw fa-refresh',
+                    title: "{{ lang._('Apply changes (bulk)') }}",
+                    footer: true,
+                    sequence: 20
+                }
+            },
             options: {
                 ajax: true,
                 selection: true,
@@ -197,27 +236,6 @@ POSSIBILITY OF SUCH DAMAGE.
                     return r.id == row_id;
                 })[0];
                 applyDiffDialog({'frontend_ids': row.id}, row.total_count);
-            });
-
-            grid_certificates.find("*[data-action=showDiffBulk]").off().on("click", function(e) {
-                const rows = $("#grid-certificates").bootgrid("getSelectedRows");
-                if (rows != undefined && rows.length > 0) {
-                    showDiffDialog({'frontend_ids': rows.join()});
-                }
-            });
-
-            grid_certificates.find("*[data-action=applyDiffBulk]").off().on("click", function(e) {
-                const rows = $("#grid-certificates").bootgrid("getSelectedRows");
-                const all_rows = $("#grid-certificates").bootgrid("getCurrentRows");
-                let requested_count = 0;
-                all_rows.forEach(function(row) {
-                    if (rows.indexOf(row.id) != -1) {
-                        requested_count += row.total_count;
-                    }
-                });
-                if (rows != undefined && rows.length > 0) {
-                    applyDiffDialog({'frontend_ids': rows.join()}, requested_count);
-                }
             });
         });
 
@@ -251,9 +269,131 @@ POSSIBILITY OF SUCH DAMAGE.
             });
         });
 
+        // set bulk - server state
+        function setStateBulk(state) {
+            const rows = $("#grid-status").bootgrid("getSelectedRows");
+            const payload = {'server_ids': rows.join(), 'state': state};
+
+            if (rows != undefined && rows.length > 0) {
+                let question = '<b>{{ lang._('Selected server: ') }}</b></br><ul>';
+                rows.forEach(function(id) {
+                    question += `<li>${id}</li>`;
+                });
+                question += '</ul>';
+                question += `<b>{{ lang._('State: ') }}${state}</b></br></br>`;
+                question += '{{ lang._('Set administrative state for all selected servers?') }} </br></br>';
+
+                stdDialogConfirm('{{ lang._('Confirmation Required') }}',
+                    question,
+                    '{{ lang._('Yes') }}', '{{ lang._('Cancel') }}', function() {
+                        ajaxCall("/api/haproxy/maintenance/server_state_bulk", payload, function(data, status) {
+                            if (data.status != 'ok') {
+                                BootstrapDialog.show({
+                                    type: BootstrapDialog.TYPE_DANGER,
+                                    title: "{{ lang._('Error setting HAProxy server administrative state') }}",
+                                    message: data.message,
+                                    buttons: [{
+                                        label: '{{ lang._('Close') }}',
+                                        action: function(dialog){
+                                          dialog.close();
+                                          // reload - because some are successfully executed
+                                          $("#grid-status").bootgrid("reload");
+                                        }
+                                    }]
+                                });
+                            } else {
+                                $("#grid-status").bootgrid("deselect");
+                                $("#grid-status").bootgrid("reload");
+                            }
+                        });
+                });
+            }
+        }
+
+        // set bulk - server weight
+        function setWeightBulk() {
+            const rows = $("#grid-status").bootgrid("getSelectedRows");
+            const server_ids = rows.join();
+
+            if (rows != undefined && rows.length > 0) {
+                let question = '<b>{{ lang._('Selected server: ') }}</b></br><ul>';
+                rows.forEach(function(id) {
+                    question += `<li>${id}</li>`;
+                });
+                question += '</ul>';
+                question += '<b>{{ lang._('Weight: ') }}</b>';
+                question += '<div class="form-group" style="display: block;">';
+                question += '<input class="form-control" id="newBulkWeight" value="" type="text"/>';
+                question += '</div>';
+                question += '{{ lang._('Set weight for all selected servers?') }} </br></br>';
+
+                stdDialogConfirm('{{ lang._('Confirmation Required') }}',
+                    question,
+                    '{{ lang._('Yes') }}', '{{ lang._('Cancel') }}', function() {
+                        const payload = {
+                            'server_ids': server_ids,
+                            'weight': $("#newBulkWeight").val()
+                        };
+
+                        ajaxCall("/api/haproxy/maintenance/server_weight_bulk", payload, function(data, status) {
+                            if (data.status != 'ok') {
+                                BootstrapDialog.show({
+                                    type: BootstrapDialog.TYPE_DANGER,
+                                    title: "{{ lang._('Error setting HAProxy server weight') }}",
+                                    message: data.message,
+                                    buttons: [{
+                                        label: '{{ lang._('Close') }}',
+                                        action: function(dialog){
+                                          dialog.close();
+                                          // reload - because some are successfully executed
+                                          $("#grid-status").bootgrid("reload");
+                                        }
+                                    }]
+                                });
+                            } else {
+                                $("#grid-status").bootgrid("deselect");
+                                $("#grid-status").bootgrid("reload");
+                            }
+                        });
+                });
+            }
+        }
+
         // grid-status
         const grid_status = $("#grid-status").UIBootgrid({
             search: '/api/haproxy/maintenance/search_server',
+            datakey: 'id', // rows are keyed by 'id', not the default 'uuid'
+            // bulk actions: the grid renders footer buttons only from registered commands
+            commands: {
+                'set-state-ready-bulk': {
+                    method: function() { setStateBulk('ready'); },
+                    classname: 'fa fa-fw fa-check',
+                    title: "{{ lang._('Set state to ready (bulk)') }}",
+                    footer: true,
+                    sequence: 10
+                },
+                'set-state-drain-bulk': {
+                    method: function() { setStateBulk('drain'); },
+                    classname: 'fa fa-fw fa-sort-amount-desc',
+                    title: "{{ lang._('Set state to drain (bulk)') }}",
+                    footer: true,
+                    sequence: 20
+                },
+                'set-state-maint-bulk': {
+                    method: function() { setStateBulk('maint'); },
+                    classname: 'fa fa-fw fa-wrench',
+                    title: "{{ lang._('Set state to maintenance (bulk)') }}",
+                    footer: true,
+                    sequence: 30
+                },
+                'set-weight-bulk': {
+                    method: setWeightBulk,
+                    classname: 'fa fa-fw fa-balance-scale',
+                    title: "{{ lang._('Change server weight (bulk)') }}",
+                    footer: true,
+                    sequence: 40
+                }
+            },
             options: {
                 ajax: true,
                 selection: true,
@@ -353,98 +493,6 @@ POSSIBILITY OF SUCH DAMAGE.
                     });
                 });
             });
-
-            // set bulk - server state
-            grid_status.find("*[data-action=setStateBulk]").off().on("click", function(e) {
-                const rows = $("#grid-status").bootgrid("getSelectedRows");
-                const state = $(this).data("state");
-                const payload = {'server_ids': rows.join(), 'state': state};
-
-                if (rows != undefined && rows.length > 0) {
-                    let question = '<b>{{ lang._('Selected server: ') }}</b></br><ul>';
-                    rows.forEach(function(id) {
-                        question += `<li>${id}</li>`;
-                    });
-                    question += '</ul>';
-                    question += `<b>{{ lang._('State: ') }}${state}</b></br></br>`;
-                    question += '{{ lang._('Set administrative state for all selected servers?') }} </br></br>';
-
-                    stdDialogConfirm('{{ lang._('Confirmation Required') }}',
-                        question,
-                        '{{ lang._('Yes') }}', '{{ lang._('Cancel') }}', function() {
-                            ajaxCall("/api/haproxy/maintenance/server_state_bulk", payload, function(data, status) {
-                                if (data.status != 'ok') {
-                                    BootstrapDialog.show({
-                                        type: BootstrapDialog.TYPE_DANGER,
-                                        title: "{{ lang._('Error setting HAProxy server administrative state') }}",
-                                        message: data.message,
-                                        buttons: [{
-                                            label: '{{ lang._('Close') }}',
-                                            action: function(dialog){
-                                              dialog.close();
-                                              // reload - because some are successfully executed
-                                              $("#grid-status").bootgrid("reload");
-                                            }
-                                        }]
-                                    });
-                                } else {
-                                    $("#grid-status").bootgrid("deselect");
-                                    $("#grid-status").bootgrid("reload");
-                                }
-                            });
-                    });
-                }
-            });
-
-            // set bulk - server weight
-            grid_status.find("*[data-action=setWeightBulk]").off().on("click", function(e) {
-                const rows = $("#grid-status").bootgrid("getSelectedRows");
-                const server_ids = rows.join();
-
-                if (rows != undefined && rows.length > 0) {
-                    let question = '<b>{{ lang._('Selected server: ') }}</b></br><ul>';
-                    rows.forEach(function(id) {
-                        question += `<li>${id}</li>`;
-                    });
-                    question += '</ul>';
-                    question += '<b>{{ lang._('Weight: ') }}</b>';
-                    question += '<div class="form-group" style="display: block;">';
-                    question += '<input class="form-control" id="newBulkWeight" value="" type="text"/>';
-                    question += '</div>';
-                    question += '{{ lang._('Set weight for all selected servers?') }} </br></br>';
-
-                    stdDialogConfirm('{{ lang._('Confirmation Required') }}',
-                        question,
-                        '{{ lang._('Yes') }}', '{{ lang._('Cancel') }}', function() {
-                            const payload = {
-                                'server_ids': server_ids,
-                                'weight': $("#newBulkWeight").val()
-                            };
-
-                            ajaxCall("/api/haproxy/maintenance/server_weight_bulk", payload, function(data, status) {
-                                if (data.status != 'ok') {
-                                    BootstrapDialog.show({
-                                        type: BootstrapDialog.TYPE_DANGER,
-                                        title: "{{ lang._('Error setting HAProxy server weight') }}",
-                                        message: data.message,
-                                        buttons: [{
-                                            label: '{{ lang._('Close') }}',
-                                            action: function(dialog){
-                                              dialog.close();
-                                              // reload - because some are successfully executed
-                                              $("#grid-status").bootgrid("reload");
-                                            }
-                                        }]
-                                    });
-                                } else {
-                                    $("#grid-status").bootgrid("deselect");
-                                    $("#grid-status").bootgrid("reload");
-                                }
-                            });
-                    });
-                }
-            });
-
         });
 
         // update history on tab state and implement navigation
@@ -490,17 +538,6 @@ POSSIBILITY OF SUCH DAMAGE.
             </thead>
             <tbody>
             </tbody>
-            <tfoot>
-            <tr>
-                <td></td>
-                <td>
-                    <button data-action="setStateBulk" title="{{ lang._('Set state to ready (bulk)') }}" data-state="ready" type="button" class="btn btn-xs btn-default"><span class="fa fa-check"></span></button>
-                    <button data-action="setStateBulk" title="{{ lang._('Set state to drain (bulk)') }}" data-state="drain" type="button" class="btn btn-xs btn-default"><span class="fa fa-sort-amount-desc"></span></button>
-                    <button data-action="setStateBulk" title="{{ lang._('Set state to maintenance (bulk)') }}" data-state="maint" type="button" class="btn btn-xs btn-default"><span class="fa fa-wrench"></span></button>
-                    <button data-action="setWeightBulk" title="{{ lang._('Change server weight (bulk)') }}" data-weight="" type="button" class="btn btn-xs btn-default"><span class="fa fa-balance-scale"></span></button>
-                </td>
-            </tr>
-            </tfoot>
         </table>
         <div class="col-md-12">
           <p>{{ lang._("%sThe following commands are available to change a server's state in runtime:%s") | format('<b>', '</b>') }}</p>
@@ -529,15 +566,6 @@ POSSIBILITY OF SUCH DAMAGE.
             </thead>
             <tbody>
             </tbody>
-            <tfoot>
-            <tr>
-                <td></td>
-                <td>
-                    <button data-action="showDiffBulk" title="{{ lang._('Show diff (bulk)') }}" type="button" class="btn btn-xs btn-default"><span class="fa fa-info-circle"></span></button>
-                    <button data-action="applyDiffBulk" title="{{ lang._('Apply changes (bulk)') }}" type="button" class="btn btn-xs btn-default"><span class="fa fa-refresh"></span></button>
-                </td>
-            </tr>
-            </tfoot>
         </table>
         <div class="col-md-12">
             <hr/>

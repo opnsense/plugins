@@ -138,7 +138,9 @@ try:
             con = HaPConn(SOCKET)
             if con:
                 result = con.sendCmd(command_class(**command_bulk_args), objectify=False)
-                if result:
+                # haproxy answers a successful "set server" with an empty line;
+                # only report servers that returned an actual message
+                if result and result.strip():
                     print(f"{server_id}: {result.strip()}")
                 con.close()
     else:
