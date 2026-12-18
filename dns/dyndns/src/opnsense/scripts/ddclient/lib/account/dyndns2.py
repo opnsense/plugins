@@ -50,6 +50,13 @@ class DynDNS2(BaseAccount):
         'noip': 'dynupdate.no-ip.com'
     }
 
+    # dyndns2 return codes that mean the update was not applied
+    # (https://help.dyn.com/remote-access-api/return-codes/, plus badsys from the same spec's flow chart)
+    _error_codes = {
+        'badauth', 'badagent', 'badsys', 'notfqdn', 'nohost', 'numhost',
+        'abuse', 'dnserr', '911', '!donator', '!yours'
+    }
+
     def __init__(self, account: dict):
         super().__init__(account)
 
@@ -100,6 +107,21 @@ class DynDNS2(BaseAccount):
                 req = requests.get(**req_opts)
 
             if 200 <= req.status_code < 300:
+                # dyndns2 reports failures in the body of a 2xx response, one line per hostname.
+                # Do not cache the address on failure, so the next poll tries again.
+                errors = [
+                    line.strip() for line in req.text.splitlines()
+                    if line.strip() and line.split()[0] in self._error_codes
+                ]
+                if errors:
+                    syslog.syslog(
+                        syslog.LOG_ERR,
+                        "Account %s failed to set new ip %s [%s]" % (
+                            self.description, self.current_address, ', '.join(errors)
+                        )
+                    )
+                    return False
+
                 if self.is_verbose:
                     syslog.syslog(
                         syslog.LOG_NOTICE,
