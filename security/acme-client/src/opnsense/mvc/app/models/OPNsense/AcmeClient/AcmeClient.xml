@@ -515,6 +515,7 @@
                         <dns_netcup>netcup</dns_netcup>
                         <dns_nic>nic.ru</dns_nic>
                         <dns_njalla>Njalla</dns_njalla>
+                        <dns_noderings>NodeRings</dns_noderings>
                         <dns_nsone>NS1.com</dns_nsone>
                         <dns_nsupdate>nsupdate (RFC 2136)</dns_nsupdate>
                         <dns_online>online.net</dns_online>
@@ -1024,6 +1025,18 @@
                 <dns_njalla_token type="TextField">
                     <Required>N</Required>
                 </dns_njalla_token>
+                <dns_noderings_token type="TextField">
+                    <Required>N</Required>
+                </dns_noderings_token>
+                <dns_noderings_organization_id type="TextField">
+                    <Required>N</Required>
+                </dns_noderings_organization_id>
+                <dns_noderings_ttl type="IntegerField">
+                    <Required>N</Required>
+                    <Default>120</Default>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>86400</MaximumValue>
+                </dns_noderings_ttl>
                 <dns_nsone_key type="TextField">
                     <Required>N</Required>
                 </dns_nsone_key>

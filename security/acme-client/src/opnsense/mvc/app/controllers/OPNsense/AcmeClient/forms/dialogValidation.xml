@@ -1169,6 +1169,31 @@
         <type>text</type>
     </field>
     <field>
+        <label>NodeRings</label>
+        <type>header</type>
+        <style>table_dns table_dns_noderings</style>
+    </field>
+    <field>
+        <id>validation.dns_noderings_token</id>
+        <label>API Token</label>
+        <type>password</type>
+        <help><![CDATA[A user API token or service account token that can edit DNS records. Create it in the NodeRings dashboard.]]></help>
+    </field>
+    <field>
+        <id>validation.dns_noderings_organization_id</id>
+        <label>Organization ID</label>
+        <type>text</type>
+        <help>Only needed when the token belongs to more than one organization.</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>validation.dns_noderings_ttl</id>
+        <label>TTL</label>
+        <type>text</type>
+        <help>The TTL in seconds for the TXT record that is created for validation.</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
         <label>NS1.com</label>
         <type>header</type>
         <style>table_dns table_dns_nsone</style>
