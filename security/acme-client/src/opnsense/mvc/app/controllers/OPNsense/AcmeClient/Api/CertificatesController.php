@@ -167,6 +167,7 @@ class CertificatesController extends ApiMutableModelControllerBase
             if ($node != null) {
                 $backend = new Backend();
                 $response = $backend->configdRun("acmeclient run-automation {$uuid}");
+                return array("response" => $response);
             }
         }
         return $result;
