@@ -4,6 +4,12 @@ better in virtual environments.
 Plugin Changelog
 ----------------
 
+1.6
+
+* Allow enabling chrony NTS server
+* Add option for ntsport to change NTS server listening port
+* Add option to select NTS server certifcat from the system store
+
 1.5
 
 * Allow adding a fallback NTP when using NTS
