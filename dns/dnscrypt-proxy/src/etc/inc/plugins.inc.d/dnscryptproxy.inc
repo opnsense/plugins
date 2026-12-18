@@ -36,7 +36,7 @@ function dnscryptproxy_enabled()
 function dnscryptproxy_configure()
 {
     return [
-        'dns' => ['dnscryptproxy_configure_do'],
+        'dns' => ['dnscryptproxy_configure_do:2'],
     ];
 }
 
@@ -76,8 +76,36 @@ function dnscryptproxy_services()
     return $services;
 }
 
-function dnscryptproxy_configure_do($verbose)
+function dnscryptproxy_match_interface($interface_map)
 {
+    if (empty($interface_map)) {
+        /* emulate non-interface reload */
+        return true;
+    }
+
+    $model = new \OPNsense\Dnscryptproxy\General();
+
+    foreach (explode(',', (string)$model->listen_addresses) as $addrport) {
+        /* wildcard and loopback sockets are not affected by interface events */
+        if (!preg_match('/^(0\.0\.0\.0|127(\.\d{1,3}){3}|\[::\]|\[::1\]|localhost):\d+$/', trim($addrport))) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function dnscryptproxy_configure_do($verbose = false, $interface_map = null)
+{
+    if (!plugins_argument_map($interface_map)) {
+        return;
+    }
+
+    /* try to avoid restarting, but make sure to let it start if it is not running */
+    if (!dnscryptproxy_match_interface($interface_map) && isvalidpid('/var/run/dnscrypt-proxy.pid')) {
+        return;
+    }
+
     service_log('Starting DNSCrypt-Proxy...', $verbose);
 
     configd_run('template reload OPNsense/Dnscryptproxy');
