@@ -6,4 +6,11 @@
          <pattern>api/freeradius/*</pattern>
       </patterns>
    </page-services-freeradius>
+   <page-diagnostics-logs-radius>
+      <name>Services: FreeRADIUS: Log File</name>
+      <patterns>
+         <pattern>ui/diagnostics/log/core/radius/*</pattern>
+         <pattern>api/diagnostics/log/core/radius/*</pattern>
+      </patterns>
+   </page-diagnostics-logs-radius>
 </acl>
