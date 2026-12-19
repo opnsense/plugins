@@ -12,6 +12,10 @@ WWW: https://www.influxdata.com/time-series-platform/telegraf/
 Plugin Changelog
 ================
 
+1.12.16
+
+* Read PF statistics through sudo instead of requiring Run as Root
+
 1.12.15
 
 * Add custom header support for OpenTelemetry output
