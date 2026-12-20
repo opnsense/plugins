@@ -14,6 +14,7 @@ BREAKING CHANGE: Settings saved by acme.sh are automatically removed.
 Missing settings must be entered in the Acme Client GUI.
 
 Added:
+* add experimental support for DNS-PERSIST-01 (#5827)
 * add separate fields for the TSIG key to the nsupdate DNS API (#3799)
 * add support for Hosttech DNS API (#5901)
 * add support for NameOcean DNS API (#5979)

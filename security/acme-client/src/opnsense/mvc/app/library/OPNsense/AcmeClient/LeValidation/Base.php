@@ -91,6 +91,9 @@ abstract class Base extends \OPNsense\AcmeClient\LeCommon
                     $this->acme_args[] = LeUtils::execSafe('--dnssleep %s', (string)$this->config->dns_sleep);
                 }
                 break;
+            case 'dnspersist01':
+                $this->acme_args[] = '--dns-persist';
+                break;
             case 'http01':
                 $this->acme_args[] = '--webroot ' . self::ACME_WEBROOT;
                 break;

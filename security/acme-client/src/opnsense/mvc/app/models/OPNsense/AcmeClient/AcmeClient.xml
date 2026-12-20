@@ -353,6 +353,7 @@
                     <OptionValues>
                         <http01>HTTP-01</http01>
                         <dns01>DNS-01</dns01>
+                        <dnspersist01>DNS-PERSIST-01 (experimental)</dnspersist01>
                         <tlsalpn01>TLS-ALPN-01</tlsalpn01>
                     </OptionValues>
                 </method>
@@ -419,6 +420,13 @@
                     <Required>N</Required>
                     <Multiple>Y</Multiple>
                 </tlsalpn_acme_ipaddresses>
+                <dnspersist_service type="OptionField">
+                    <Required>Y</Required>
+                    <Default>manual</Default>
+                    <OptionValues>
+                        <manual>Manually added TXT record</manual>
+                    </OptionValues>
+                </dnspersist_service>
                 <dns_service type="OptionField">
                     <Required>Y</Required>
                     <Default>dns_freedns</Default>

@@ -115,6 +115,17 @@
         <hint>Enter IP addresses here. Finish each with TAB.</hint>
     </field>
     <field>
+        <label>DNS-PERSIST-01 (experimental)</label>
+        <type>header</type>
+        <style>method_table method_table_dnspersist01</style>
+    </field>
+    <field>
+        <id>validation.dnspersist_service</id>
+        <label>DNS-PERSIST Service</label>
+        <type>dropdown</type>
+        <help>The persistent TXT records must exist in the DNS zone before a certificate is issued. Use the command "Show DNS-PERSIST-01 records" on the Certificates page to display them.</help>
+    </field>
+    <field>
         <label>DNS-01</label>
         <type>header</type>
         <style>method_table method_table_dns01</style>

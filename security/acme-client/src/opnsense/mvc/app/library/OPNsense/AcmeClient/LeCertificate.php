@@ -686,6 +686,58 @@ class LeCertificate extends LeCommon
     }
 
     /**
+     * print the TXT records for DNS-PERSIST-01 validation of all certificate names
+     * @return bool
+     */
+    public function showDnsPersistRecords()
+    {
+        // acme.sh puts the URL of the registered account into the TXT records.
+        if (!($this->setAccount())) {
+            return false;
+        }
+
+        // Collect account information
+        $account_conf_dir = self::ACME_BASE_ACCOUNT_DIR . '/' . $this->account_id . '_' . $this->ca_compat;
+        $account_conf_file = $account_conf_dir . '/account.conf';
+
+        // Preparation to run acme client
+        $proc_env = $this->acme_env; // add env variables
+        $proc_env['PATH'] = $this::ACME_ENV_PATH;
+        // Print the acme.sh output without timestamps.
+        $proc_env['NO_TIMESTAMP'] = '1';
+
+        // acme.sh prints the TXT records for one domain per run.
+        $names = array((string)$this->config->name);
+        if (!empty((string)$this->config->altNames)) {
+            $names = array_merge($names, explode(',', (string)$this->config->altNames));
+        }
+
+        $success = true;
+        foreach ($names as $name) {
+            // Prepare acme.sh command to print the TXT records
+            $acmecmd = self::ACME_CMD . ' '
+              . '--make-dns-persist-value '
+              . implode(' ', $this->acme_args) . ' '
+              . LeUtils::execSafe('--domain %s', $name) . ' '
+              . LeUtils::execSafe('--accountconf %s', $account_conf_file);
+            LeUtils::log_debug('running acme.sh command: ' . (string)$acmecmd);
+
+            // Run acme.sh command and pass its output to the caller
+            $output = '';
+            $result = LeUtils::run_shell_command($acmecmd, $proc_env, $output);
+            echo $output;
+
+            // Check exit code
+            if ($result) {
+                LeUtils::log_error("failed to show DNS-PERSIST-01 records for {$name}");
+                $success = false;
+            }
+        }
+
+        return $success;
+    }
+
+    /**
      * run all automations for this certificate
      * @return bool
      */

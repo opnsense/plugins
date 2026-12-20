@@ -154,6 +154,29 @@ class CertificatesController extends ApiMutableModelControllerBase
     }
 
     /**
+     * show the DNS-PERSIST-01 TXT records for the certificate by uuid
+     * @param $uuid item unique id
+     * @return array status
+     */
+    public function dnspersistAction($uuid)
+    {
+        $result = array("result" => "failed");
+        if ($this->request->isPost()) {
+            $mdlAcme = new AcmeClient();
+
+            if ($uuid != null) {
+                $node = $mdlAcme->getNodeByReference('certificates.certificate.' . $uuid);
+                if ($node != null) {
+                    $backend = new Backend();
+                    $response = $backend->configdpRun('acmeclient show-dns-persist-records', [$uuid]);
+                    return array("response" => $response);
+                }
+            }
+        }
+        return $result;
+    }
+
+    /**
      * rerun automation for the certificate by uuid
      * @param $uuid item unique id
      * @return array status

@@ -64,6 +64,9 @@ const MODES = [
     'automation' => [
         'description' => 'run automations for the specified certificate',
     ],
+    'dnspersist' => [
+        'description' => 'print the DNS-PERSIST-01 TXT records for the specified certificate',
+    ],
     'register' => [
         'description' => 'register the specified account with ACME CA',
     ],
@@ -90,6 +93,9 @@ const EXAMPLES = <<<TXT
 
 - Run automations for a certificate
   lecert.php --mode automation --cert 00000000-0000-0000-0000-000000000000
+
+- Print the DNS-PERSIST-01 TXT records for a certificate
+  lecert.php --mode dnspersist --cert 00000000-0000-0000-0000-000000000000
 
 - Re-import a certificate from filesystem if it was removed from Trust Store
   lecert.php --mode import --cert 00000000-0000-0000-0000-000000000000
@@ -185,6 +191,9 @@ function main()
     } elseif ($options['mode'] === 'automation' && isset($options['cert'])) {
         $cert = new LeCertificate($options['cert']);
         $cert->runAutomations();
+    } elseif ($options['mode'] === 'dnspersist' && isset($options['cert'])) {
+        $cert = new LeCertificate($options['cert']);
+        $cert->showDnsPersistRecords();
     } elseif ($options['mode'] === 'register' && isset($options['account'])) {
         $account = new LeAccount($options['account']);
         $account->register();
