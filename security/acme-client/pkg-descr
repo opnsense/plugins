@@ -22,12 +22,14 @@ Added:
 * add support for Glesys DNS API (#6049)
 * add support for EuroDNS DNS API (#5984)
 * add support for HostUp DNS API (#5552)
+* add support for Calrissia DNS API (#5812)
 
 Changed:
 * remove stored config values from acme.sh config files (#5950)
 
 Fixed:
 * fix cleared or changed settings being ignored (#5950)
+* fix API responses of certificate automation, import and reset actions (#6036)
 
 4.18
 

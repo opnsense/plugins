@@ -125,6 +125,7 @@ class CertificatesController extends ApiMutableModelControllerBase
             if ($node != null) {
                 $backend = new Backend();
                 $response = $backend->configdRun("acmeclient remove-key {$uuid}");
+                return array("response" => $response);
             }
         }
         return $result;
@@ -210,6 +211,7 @@ class CertificatesController extends ApiMutableModelControllerBase
             if ($node != null) {
                 $backend = new Backend();
                 $response = $backend->configdRun("acmeclient import {$uuid}");
+                return array("response" => $response);
             }
         }
         return $result;
