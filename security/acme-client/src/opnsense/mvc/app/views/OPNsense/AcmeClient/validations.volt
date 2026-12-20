@@ -1,6 +1,6 @@
 {#
 
-Copyright (C) 2017-2021 Frank Wall
+Copyright (C) 2017-2026 Frank Wall
 OPNsense® is Copyright © 2014-2015 by Deciso B.V.
 All rights reserved.
 
@@ -67,6 +67,14 @@ POSSIBILITY OF SUCH DAMAGE.
                         $(".bind_plugin_warning").hide();
                     }
                 });
+                $("#validation\\.dns_nsupdate_keytype").change();
+            });
+            // Show the TSIG key fields of the selected nsupdate key configuration.
+            $("#validation\\.dns_nsupdate_keytype").change(function(){
+                $(".table_dns_nsupdate_key").hide();
+                if ($("#validation\\.method").val() == 'dns01' && $("#validation\\.dns_service").val() == 'dns_nsupdate') {
+                    $(".table_dns_nsupdate_key_" + $(this).val()).show();
+                }
             });
             $("#validation\\.http_service").change(function(){
                 var service_id = 'table_http_' + $(this).val();

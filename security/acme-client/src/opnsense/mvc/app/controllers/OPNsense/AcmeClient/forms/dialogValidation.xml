@@ -1270,16 +1270,48 @@
         <type>text</type>
     </field>
     <field>
-        <id>validation.dns_nsupdate_key</id>
-        <label>Secret Key</label>
-        <type>textbox</type>
-        <help>Requires the whole key file in a format that is compatible with nsupdate.</help>
-    </field>
-    <field>
         <id>validation.dns_nsupdate_zone</id>
         <label>Zone</label>
         <type>text</type>
         <help>Optionally set the name of the hosted zone (e.g. example.com) as some DNS Providers require, like dyn.com's 'Standard DNS'.</help>
+    </field>
+    <field>
+        <id>validation.dns_nsupdate_keytype</id>
+        <label>TSIG Key Configuration</label>
+        <type>dropdown</type>
+    </field>
+    <field>
+        <label>TSIG Key</label>
+        <type>header</type>
+        <style>table_dns table_dns_nsupdate_key table_dns_nsupdate_key_legacy</style>
+    </field>
+    <field>
+        <id>validation.dns_nsupdate_key</id>
+        <label>Secret Key</label>
+        <type>textbox</type>
+        <help><![CDATA[The complete key statement in named.conf format, e.g. <code>key "example" { algorithm hmac-sha256; secret "..."; };</code>]]></help>
+    </field>
+    <field>
+        <label>TSIG Key</label>
+        <type>header</type>
+        <style>table_dns table_dns_nsupdate_key table_dns_nsupdate_key_tsig</style>
+    </field>
+    <field>
+        <id>validation.dns_nsupdate_keyname</id>
+        <label>TSIG Key Name</label>
+        <type>text</type>
+        <help>Name of the TSIG key, as configured on the DNS server. Leave key name and secret empty to send unsigned updates.</help>
+    </field>
+    <field>
+        <id>validation.dns_nsupdate_keyalgo</id>
+        <label>TSIG Algorithm</label>
+        <type>dropdown</type>
+    </field>
+    <field>
+        <id>validation.dns_nsupdate_keysecret</id>
+        <label>TSIG Secret</label>
+        <type>password</type>
+        <help>Base64 encoded secret of the TSIG key.</help>
     </field>
     <field>
         <label>online.net</label>
