@@ -815,7 +815,7 @@
                     <Required>N</Required>
                 </dns_hostinger_token>
                 <dns_hosttech_token type="TextField">
-                    <Required>Y</Required>
+                    <Required>N</Required>
                 </dns_hosttech_token>
                 <dns_he_user type="TextField">
                     <Required>N</Required>
