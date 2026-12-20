@@ -21,6 +21,7 @@ Added:
 * add support for NodeRings DNS API (#6027)
 * add support for Glesys DNS API (#6049)
 * add support for EuroDNS DNS API (#5984)
+* add support for HostUp DNS API (#5552)
 
 Changed:
 * remove stored config values from acme.sh config files (#5950)

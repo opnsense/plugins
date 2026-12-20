@@ -815,6 +815,9 @@
                 </dns_hostup_api_base>
                 <dns_hostup_ttl type="TextField">
                     <Required>N</Required>
+                    <Default>120</Default>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>86400</MaximumValue>
                 </dns_hostup_ttl>
                 <dns_hostup_zone_id type="TextField">
                     <Required>N</Required>
