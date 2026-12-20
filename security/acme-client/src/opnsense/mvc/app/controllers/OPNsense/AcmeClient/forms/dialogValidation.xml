@@ -2291,4 +2291,21 @@
         <label>API Token</label>
         <type>text</type>
     </field>
+    <field>
+        <label>Glesys DNS API</label>
+        <type>header</type>
+        <style>table_dns table_dns_glesys</style>
+    </field>
+    <field>
+        <id>validation.dns_glesys_project_id</id>
+        <label>Project ID</label>
+        <type>text</type>
+        <help>Enter your Glesys project ID (e.g. cl12345).</help>
+    </field>
+    <field>
+        <id>validation.dns_glesys_api_key</id>
+        <label>API Key</label>
+        <type>password</type>
+        <help>The API key requires domain/addrecord, domain/deleterecord and domain/listrecords permissions.</help>
+    </field>
 </form>

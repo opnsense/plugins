@@ -478,6 +478,7 @@
                         <dns_gcloud>Google Cloud DNS</dns_gcloud>
                         <dns_googledomains>Google Domains</dns_googledomains>
                         <dns_gdnsdk>GratisDNS.dk</dns_gdnsdk>
+                        <dns_glesys>Glesys</dns_glesys>
                         <dns_hetzner>Hetzner</dns_hetzner>
                         <dns_hetznercloud>Hetzner Cloud</dns_hetznercloud>
                         <dns_hexonet>hexonet.com</dns_hexonet>
@@ -780,6 +781,12 @@
                 <dns_gd_secret type="TextField">
                     <Required>N</Required>
                 </dns_gd_secret>
+                <dns_glesys_project_id type="TextField">
+                    <Required>N</Required>
+                </dns_glesys_project_id>
+                <dns_glesys_api_key type="TextField">
+                    <Required>N</Required>
+                </dns_glesys_api_key>
                 <dns_hostingde_server type="TextField">
                     <Required>N</Required>
                 </dns_hostingde_server>
