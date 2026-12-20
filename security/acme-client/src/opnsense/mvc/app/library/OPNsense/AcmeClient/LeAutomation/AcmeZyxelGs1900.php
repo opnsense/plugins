@@ -42,18 +42,12 @@ class AcmeZyxelGs1900 extends Base implements LeAutomationInterface
         $this->acme_env['DEPLOY_ZYXEL_SWITCH_PASSWORD'] = (string)$this->config->acme_zyxel_gs1900_password;
 
         // Optional Parameters
-        if (!empty((string)$this->config->acme_zyxel_gs1900_host)) {
-            $this->acme_env['DEPLOY_ZYXEL_SWITCH'] = (string)$this->config->acme_zyxel_gs1900_host;
-        }
-        if (!empty((string)$this->config->acme_zyxel_gs1900_user)) {
-            $this->acme_env['DEPLOY_ZYXEL_SWITCH_USER'] = (string)$this->config->acme_zyxel_gs1900_user;
-        }
+        $this->acme_env['DEPLOY_ZYXEL_SWITCH'] = (string)$this->config->acme_zyxel_gs1900_host;
+        $this->acme_env['DEPLOY_ZYXEL_SWITCH_USER'] = (string)$this->config->acme_zyxel_gs1900_user;
         if (!empty((string)$this->config->acme_zyxel_gs1900_validate)) {
             $this->acme_env['DEPLOY_ZYXEL_SWITCH_VALIDATE'] = (string)$this->config->acme_zyxel_gs1900_validate;
         }
-        if (!empty((string)$this->config->acme_zyxel_gs1900_reboot)) {
-            $this->acme_env['DEPLOY_ZYXEL_SWITCH_REBOOT'] = (string)$this->config->acme_zyxel_gs1900_reboot;
-        }
+        $this->acme_env['DEPLOY_ZYXEL_SWITCH_REBOOT'] = (string)$this->config->acme_zyxel_gs1900_reboot;
 
         $this->acme_args[] = '--deploy-hook zyxel_gs1900';
 

@@ -39,15 +39,10 @@ class AcmeVault extends Base implements LeAutomationInterface
     public function prepare()
     {
         $this->acme_env['VAULT_ADDR'] = (string)$this->config->acme_vault_url;
-        if (!empty((string)$this->config->acme_vault_prefix)) {
-            $this->acme_env['VAULT_PREFIX'] = (string)$this->config->acme_vault_prefix;
-        }
-        if ((string)$this->config->acme_vault_kvv2 == 1) {
-            $this->acme_env['VAULT_KV_V2'] = 1;
-        }
-        if (!empty((string)$this->config->acme_vault_token)) {
-            $this->acme_env['VAULT_TOKEN'] = (string)$this->config->acme_vault_token;
-        }
+        $this->acme_env['VAULT_PREFIX'] = (string)$this->config->acme_vault_prefix;
+        // acme.sh treats any non-empty value as enabled.
+        $this->acme_env['VAULT_KV_V2'] = (string)$this->config->acme_vault_kvv2 == 1 ? '1' : '';
+        $this->acme_env['VAULT_TOKEN'] = (string)$this->config->acme_vault_token;
         $this->acme_args[] = '--deploy-hook vault';
         return true;
     }

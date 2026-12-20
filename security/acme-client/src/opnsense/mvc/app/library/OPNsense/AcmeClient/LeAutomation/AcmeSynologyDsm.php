@@ -44,18 +44,11 @@ class AcmeSynologyDsm extends Base implements LeAutomationInterface
         $this->acme_env['SYNO_SCHEME'] = (string)$this->config->acme_synology_dsm_scheme;
         $this->acme_env['SYNO_USERNAME'] = (string)$this->config->acme_synology_dsm_username;
         $this->acme_env['SYNO_PASSWORD'] = (string)$this->config->acme_synology_dsm_password;
-        if (!empty((string)$this->config->acme_synology_dsm_create)) {
-            $this->acme_env['SYNO_CREATE'] = (string)$this->config->acme_synology_dsm_create;
-        }
-        if (!empty((string)$this->config->acme_synology_dsm_deviceid)) {
-            $this->acme_env['SYNO_DEVICE_ID'] = (string)$this->config->acme_synology_dsm_deviceid;
-        }
-        if (!empty((string)$this->config->acme_synology_dsm_devicename)) {
-            $this->acme_env['SYNO_DEVICE_NAME'] = (string)$this->config->acme_synology_dsm_devicename;
-        }
-        if (!empty((string)$this->config->acme_synology_dsm_otpcode)) {
-            $this->acme_env['SYNO_OTP_CODE'] = (string)$this->config->acme_synology_dsm_otpcode;
-        }
+        // acme.sh treats any non-empty value as enabled.
+        $this->acme_env['SYNO_CREATE'] = (string)$this->config->acme_synology_dsm_create == '1' ? '1' : '';
+        $this->acme_env['SYNO_DEVICE_ID'] = (string)$this->config->acme_synology_dsm_deviceid;
+        $this->acme_env['SYNO_DEVICE_NAME'] = (string)$this->config->acme_synology_dsm_devicename;
+        $this->acme_env['SYNO_OTP_CODE'] = (string)$this->config->acme_synology_dsm_otpcode;
         $this->acme_args[] = '--deploy-hook synology_dsm';
         return true;
     }

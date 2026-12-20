@@ -287,6 +287,56 @@ abstract class LeCommon
     }
 
     /**
+     * Remove the values recorded by acme.sh for the environment variables of
+     * this run from the given config files. acme.sh uses a recorded
+     * SAVED_<key> value when the variable is empty, and a recorded <key>
+     * value overrides the variable when acme.sh sources the file.
+     * @param $files array config files
+     * @return void
+     */
+    protected function clearRecordedConfigKeys(array $files)
+    {
+        if (empty($this->acme_env)) {
+            return;
+        }
+
+        // Match "<key>=" and "SAVED_<key>=" lines of all environment variables.
+        $keys = array_map(function ($key) {
+            return preg_quote($key, '/');
+        }, array_keys($this->acme_env));
+        $pattern = '/^(?:SAVED_)?(?:' . implode('|', $keys) . ') *=.*\n?/m';
+
+        foreach ($files as $filename) {
+            if (!is_file($filename)) {
+                continue;
+            }
+
+            // Read contents from file.
+            $contents = file_get_contents($filename);
+            if ($contents === false) {
+                LeUtils::log_error('reading acme.sh config file failed (' . $filename . ')');
+                continue;
+            }
+
+            // Remove the matching lines.
+            $cleared = preg_replace($pattern, '', $contents);
+            if ($cleared === null) {
+                LeUtils::log_error('clearing recorded config keys from acme.sh failed (' . $filename . ')');
+                continue;
+            }
+
+            // Write changes to the file.
+            if ($cleared !== $contents) {
+                if (file_put_contents($filename, $cleared) === false) {
+                    LeUtils::log_error('clearing recorded config keys from acme.sh failed (' . $filename . ')');
+                } else {
+                    LeUtils::log_debug('cleared recorded config keys from acme.sh (' . $filename . ')');
+                }
+            }
+        }
+    }
+
+    /**
      * Remove the deploy hook recorded by acme.sh from all domain config files.
      * acme.sh stores the last used deploy hook (Le_DeployHook) and would run
      * it again on the next --renew or --deploy, even if the automation has
@@ -324,5 +374,22 @@ abstract class LeCommon
                 }
             }
         }
+    }
+
+    /**
+     * Get the domain config files of this certificate below --cert-home.
+     * Each key type uses its own directory (e.g. "_ecc" suffix).
+     * @return array
+     */
+    protected function getDomainConfFiles()
+    {
+        $conf_files = array();
+        foreach (glob(sprintf(self::ACME_CERT_HOME_DIR, $this->cert_id) . '/*/*.conf') ?: [] as $filename) {
+            // OpenSSL config files end in ".csr.conf".
+            if (!preg_match('/\.csr\.conf$/i', $filename)) {
+                $conf_files[] = $filename;
+            }
+        }
+        return $conf_files;
     }
 }

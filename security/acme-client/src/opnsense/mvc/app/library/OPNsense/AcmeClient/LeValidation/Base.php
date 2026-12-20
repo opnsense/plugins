@@ -167,6 +167,9 @@ abstract class Base extends \OPNsense\AcmeClient\LeCommon
         $account_conf_dir = self::ACME_BASE_ACCOUNT_DIR . '/' . $this->account_id . '_' . $this->ca_compat;
         $account_conf_file = $account_conf_dir . '/account.conf';
 
+        // Remove values recorded by acme.sh for the environment variables of this run.
+        $this->clearRecordedConfigKeys(array_merge(array($account_conf_file), $this->getDomainConfFiles()));
+
         // Preparation to run acme client
         $proc_env = $this->acme_env; // add env variables
         $proc_env['PATH'] = $this::ACME_ENV_PATH;

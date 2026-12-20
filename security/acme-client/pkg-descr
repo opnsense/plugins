@@ -10,11 +10,20 @@ Plugin Changelog
 
 4.19
 
+BREAKING CHANGE: Settings saved by acme.sh are automatically removed.
+Missing settings must be entered in the Acme Client GUI.
+
 Added:
 * add support for Hosttech DNS API (#5901)
 * add support for NameOcean DNS API (#5979)
 * add support for NodeRings DNS API (#6027)
 * add support for Glesys DNS API (#6049)
+
+Changed:
+* remove stored config values from acme.sh config files (#5950)
+
+Fixed:
+* fix cleared or changed settings being ignored (#5950)
 
 4.18
 

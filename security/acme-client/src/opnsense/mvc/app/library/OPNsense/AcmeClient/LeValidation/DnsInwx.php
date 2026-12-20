@@ -47,7 +47,7 @@ class DnsInwx extends Base implements LeValidationInterface
                 LeUtils::log_error('Required package oath-toolkit is NOT installed. Please install the package or remove the INWX Shared Secret.');
                 return false;
             }
-            $this->acme_env['INWX_Shared_Secret'] = (string)$this->config->dns_inwx_shared_secret;
         }
+        $this->acme_env['INWX_Shared_Secret'] = (string)$this->config->dns_inwx_shared_secret;
     }
 }
