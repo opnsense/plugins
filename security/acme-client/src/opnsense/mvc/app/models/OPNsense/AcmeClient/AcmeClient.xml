@@ -476,11 +476,11 @@
                         <dns_freemyip>FreeMyIP</dns_freemyip>
                         <dns_gandi_livedns>Gandi LiveDNS</dns_gandi_livedns>
                         <dns_gcore>GCore Managed DNS</dns_gcore>
+                        <dns_glesys>Glesys</dns_glesys>
                         <dns_gd>GoDaddy.com</dns_gd>
                         <dns_gcloud>Google Cloud DNS</dns_gcloud>
                         <dns_googledomains>Google Domains</dns_googledomains>
                         <dns_gdnsdk>GratisDNS.dk</dns_gdnsdk>
-                        <dns_glesys>Glesys</dns_glesys>
                         <dns_hetzner>Hetzner</dns_hetzner>
                         <dns_hetznercloud>Hetzner Cloud</dns_hetznercloud>
                         <dns_hexonet>hexonet.com</dns_hexonet>
