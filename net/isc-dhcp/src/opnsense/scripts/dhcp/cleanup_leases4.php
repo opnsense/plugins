@@ -111,7 +111,7 @@ if ($fin && flock($fin, LOCK_EX)) {
     @rename($dhcp_lease_file . '.new', $dhcp_lease_file);
 }
 if (isset($opts['s'])) {
-    dhcpd_dhcp4_configure();
+    dhcpd_dhcp_configure(false, 'inet');
 }
 
 echo json_encode(["removed_leases" => $removed_leases]);

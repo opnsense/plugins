@@ -1,7 +1,7 @@
 <model>
-    <mount>//Pischem/caddy</mount>
+    <mount>//OPNsense/caddy</mount>
     <description>Caddy Reverse Proxy</description>
-    <version>1.3.8</version>
+    <version>1.4.1</version>
     <items>
         <general>
             <enabled type="BooleanField">
@@ -9,6 +9,7 @@
                 <Required>Y</Required>
             </enabled>
             <EnableLayer4 type="BooleanField"/>
+            <StrictSniHost type="BooleanField"/>
             <HttpPort type="PortField"/>
             <HttpsPort type="PortField"/>
             <TlsEmail type="EmailField"/>
@@ -64,6 +65,12 @@
                 </Model>
                 <Multiple>Y</Multiple>
             </ClientIpHeaders>
+            <ProxyProtocolAllow type="NetworkField">
+                <NetMaskRequired>Y</NetMaskRequired>
+                <Strict>Y</Strict>
+                <AsList>Y</AsList>
+                <ValidationMessage>Please enter valid IP addresses or networks in CIDR notation.</ValidationMessage>
+            </ProxyProtocolAllow>
             <DisableSuperuser type="OptionField">
                 <Required>Y</Required>
                 <Default>0</Default>
@@ -89,6 +96,23 @@
                     <h3>HTTP/3</h3>
                 </OptionValues>
             </HttpVersions>
+            <TlsProtocols type="OptionField">
+                <Multiple>Y</Multiple>
+                <OptionValues>
+                    <tls12 value="tls1.2">TLS 1.2</tls12>
+                    <tls13 value="tls1.3">TLS 1.3</tls13>
+                </OptionValues>
+            </TlsProtocols>
+            <TlsCurves type="OptionField">
+                <Multiple>Y</Multiple>
+                <OptionValues>
+                    <x25519mlkem768/>
+                    <x25519/>
+                    <secp256r1/>
+                    <secp384r1/>
+                    <secp521r1/>
+                </OptionValues>
+            </TlsCurves>
             <timeout_read_body type="IntegerField">
                 <MinimumValue>0</MinimumValue>
                 <ValidationMessage>Please enter a minimum value of 0 or leave empty for defaults.</ValidationMessage>
@@ -116,11 +140,11 @@
             <LogLevel type="OptionField">
                 <BlankDesc>INFO</BlankDesc>
                 <OptionValues>
-                    <DEBUG>DEBUG</DEBUG>
-                    <WARN>WARN</WARN>
-                    <ERROR>ERROR</ERROR>
-                    <PANIC>PANIC</PANIC>
-                    <FATAL>FATAL</FATAL>
+                    <DEBUG/>
+                    <WARN/>
+                    <ERROR/>
+                    <PANIC/>
+                    <FATAL/>
                 </OptionValues>
             </LogLevel>
             <DynDnsSimpleHttp type="UrlField"/>
@@ -211,6 +235,20 @@
                     <Multiple>Y</Multiple>
                 </basicauth>
                 <description type="DescriptionField"/>
+                <header type="ModelRelationField">
+                    <Model>
+                        <reverseproxy>
+                            <source>OPNsense.Caddy.Caddy</source>
+                            <items>reverseproxy.header</items>
+                            <display>HeaderType,HeaderValue,description</display>
+                            <display_format>%s %s %s</display_format>
+                            <filters>
+                                <HeaderUpDown>/^header$/</HeaderUpDown>
+                            </filters>
+                        </reverseproxy>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </header>
                 <DnsChallenge type="BooleanField"/>
                 <DnsChallengeOverrideDomain type="HostnameField">
                     <IpAllowed>N</IpAllowed>
@@ -233,9 +271,9 @@
                 <ClientAuthMode type="OptionField">
                     <BlankDesc>require_and_verify</BlankDesc>
                     <OptionValues>
-                        <request>request</request>
-                        <require>require</require>
-                        <verify_if_given>verify_if_given</verify_if_given>
+                        <request/>
+                        <require/>
+                        <verify_if_given/>
                     </OptionValues>
                 </ClientAuthMode>
                 <ClientAuthTrustPool type="CertificateField">
@@ -288,15 +326,29 @@
                     </Model>
                     <Multiple>Y</Multiple>
                 </basicauth>
+                <header type="ModelRelationField">
+                    <Model>
+                        <reverseproxy>
+                            <source>OPNsense.Caddy.Caddy</source>
+                            <items>reverseproxy.header</items>
+                            <display>HeaderType,HeaderValue,description</display>
+                            <display_format>%s %s %s</display_format>
+                            <filters>
+                                <HeaderUpDown>/^header$/</HeaderUpDown>
+                            </filters>
+                        </reverseproxy>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </header>
                 <description type="DescriptionField"/>
                 <DynDns type="BooleanField"/>
                 <AcmePassthrough type="HostnameField"/>
                 <ClientAuthMode type="OptionField">
                     <BlankDesc>require_and_verify</BlankDesc>
                     <OptionValues>
-                        <request>request</request>
-                        <require>require</require>
-                        <verify_if_given>verify_if_given</verify_if_given>
+                        <request/>
+                        <require/>
+                        <verify_if_given/>
                     </OptionValues>
                 </ClientAuthMode>
                 <ClientAuthTrustPool type="CertificateField">
@@ -334,8 +386,8 @@
                     <Required>Y</Required>
                     <Default>handle</Default>
                     <OptionValues>
-                        <handle>handle</handle>
-                        <handle_path>handle_path</handle_path>
+                        <handle/>
+                        <handle_path/>
                     </OptionValues>
                 </HandleType>
                 <HandlePath type="TextField">
@@ -370,6 +422,9 @@
                             <items>reverseproxy.header</items>
                             <display>HeaderUpDown,HeaderType,HeaderValue,description</display>
                             <display_format>%s %s %s %s</display_format>
+                            <filters>
+                                <HeaderUpDown>/^header_(up|down)$/</HeaderUpDown>
+                            </filters>
                         </reverseproxy>
                     </Model>
                     <Multiple>Y</Multiple>
@@ -378,8 +433,8 @@
                     <Required>Y</Required>
                     <Default>reverse_proxy</Default>
                     <OptionValues>
-                        <reverse_proxy>reverse_proxy</reverse_proxy>
-                        <redir>redir</redir>
+                        <reverse_proxy/>
+                        <redir/>
                     </OptionValues>
                 </HandleDirective>
                 <ToDomain type="HostnameField">
@@ -422,12 +477,12 @@
                 <lb_policy type="OptionField">
                     <BlankDesc>random</BlankDesc>
                     <OptionValues>
-                        <first>first</first>
-                        <round_robin>round_robin</round_robin>
-                        <least_conn>least_conn</least_conn>
-                        <ip_hash>ip_hash</ip_hash>
-                        <client_ip_hash>client_ip_hash</client_ip_hash>
-                        <uri_hash>uri_hash</uri_hash>
+                        <first/>
+                        <round_robin/>
+                        <least_conn/>
+                        <ip_hash/>
+                        <client_ip_hash/>
+                        <uri_hash/>
                     </OptionValues>
                 </lb_policy>
                 <lb_retries type="IntegerField">
@@ -514,8 +569,8 @@
                     <Required>Y</Required>
                     <Default>client_ip</Default>
                     <OptionValues>
-                        <client_ip>client_ip</client_ip>
-                        <remote_ip>remote_ip</remote_ip>
+                        <client_ip/>
+                        <remote_ip/>
                     </OptionValues>
                 </RequestMatcher>
                 <description type="DescriptionField"/>
@@ -526,6 +581,14 @@
                     <Mask>/^([0-9a-zA-Z]{2,72})$/u</Mask>
                     <ValidationMessage>A user name must only contain numbers and letters and must be between 2 and 72 characters.</ValidationMessage>
                 </basicauthuser>
+                <hash_algorithm type="OptionField">
+                    <Default>bcrypt</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <argon2id>Argon2id</argon2id>
+                        <bcrypt>bcrypt</bcrypt>
+                    </OptionValues>
+                </hash_algorithm>
                 <basicauthpass type="UpdateOnlyTextField">
                     <Required>Y</Required>
                 </basicauthpass>
@@ -535,24 +598,28 @@
                 <HeaderUpDown type="OptionField">
                     <Default>header_up</Default>
                     <OptionValues>
-                        <header_up>header_up</header_up>
-                        <header_down>header_down</header_down>
+                        <header_up/>
+                        <header_down/>
+                        <header/>
                     </OptionValues>
                     <Required>Y</Required>
                 </HeaderUpDown>
-                <HeaderType type="TextField">
+                <HeaderType type="StrictTextField">
                     <Required>Y</Required>
-                    <Mask>/^([^"]{0,1024})$/u</Mask>
-                    <ValidationMessage>The header type must not contain quotation marks (") and must be less than 1024 characters.</ValidationMessage>
+                    <Mask>/^[+?-]?[A-Za-z0-9_.*-]{1,1024}$/u</Mask>
+                    <ValidationMessage>Enter a header name, optionally prefixed with +, - or ?. Only letters, digits, underscores, dots, hyphens and wildcards are allowed (up to 1024 characters).</ValidationMessage>
                 </HeaderType>
-                <HeaderValue type="TextField">
+                <HeaderValue type="StrictTextField">
+                    <AllowSpaces>Y</AllowSpaces>
                     <Mask>/^([^"]{0,1024})$/u</Mask>
                     <ValidationMessage>The header value must not contain quotation marks (") and must be less than 1024 characters.</ValidationMessage>
                 </HeaderValue>
-                <HeaderReplace type="TextField">
+                <HeaderReplace type="StrictTextField">
+                    <AllowSpaces>Y</AllowSpaces>
                     <Mask>/^([^"]{0,1024})$/u</Mask>
                     <ValidationMessage>The header replacement must not contain quotation marks (") and must be less than 1024 characters.</ValidationMessage>
                 </HeaderReplace>
+                <HeaderDefer type="BooleanField"/>
                 <description type="DescriptionField"/>
             </header>
             <layer4 type="ArrayField">
@@ -576,6 +643,7 @@
                     <Default>listener_wrappers</Default>
                     <OptionValues>
                         <listener_wrappers>listener_wrappers</listener_wrappers>
+                        <packet_conn_wrappers>packet_conn_wrappers</packet_conn_wrappers>
                         <global>global</global>
                     </OptionValues>
                 </Type>
@@ -598,13 +666,13 @@
                 <FromOpenvpnModes type="OptionField">
                     <BlankDesc>Any</BlankDesc>
                     <OptionValues>
-                        <auth_sha256_normal>tls-auth_sha256_normal</auth_sha256_normal>
-                        <auth_sha256_inverse>tls-auth_sha256_inverse</auth_sha256_inverse>
-                        <auth_sha512_normal>tls-auth_sha512_normal</auth_sha512_normal>
-                        <auth_sha512_inverse>tls-auth_sha512_inverse</auth_sha512_inverse>
-                        <crypt>tls-crypt</crypt>
-                        <crypt2_client>tls-crypt2_client</crypt2_client>
-                        <crypt2_server>tls-crypt2_server</crypt2_server>
+                        <auth_sha256_normal/>
+                        <auth_sha256_inverse/>
+                        <auth_sha512_normal/>
+                        <auth_sha512_inverse/>
+                        <crypt/>
+                        <crypt2_client/>
+                        <crypt2_server/>
                     </OptionValues>
                 </FromOpenvpnModes>
                 <FromOpenvpnStaticKey type="ModelRelationField">
@@ -668,22 +736,46 @@
                 <lb_policy type="OptionField">
                     <BlankDesc>random</BlankDesc>
                     <OptionValues>
-                        <first>first</first>
-                        <round_robin>round_robin</round_robin>
-                        <least_conn>least_conn</least_conn>
-                        <ip_hash>ip_hash</ip_hash>
-                        <client_ip_hash>client_ip_hash</client_ip_hash>
-                        <uri_hash>uri_hash</uri_hash>
+                        <first/>
+                        <ip_hash/>
+                        <least_conn/>
+                        <random_choose/>
+                        <round_robin/>
                     </OptionValues>
                 </lb_policy>
+                <lb_try_duration type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <ValidationMessage>Please enter a minimum value of 1 or leave empty for defaults.</ValidationMessage>
+                </lb_try_duration>
+                <lb_try_interval type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <ValidationMessage>Please enter a minimum value of 1 or leave empty for defaults.</ValidationMessage>
+                </lb_try_interval>
+                <ActiveHealthPort type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>Please enter a valid port between 1 and 65535 or leave empty for defaults.</ValidationMessage>
+                </ActiveHealthPort>
+                <ActiveHealthInterval type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <ValidationMessage>Please enter a minimum value of 1 or leave empty for defaults.</ValidationMessage>
+                </ActiveHealthInterval>
+                <ActiveHealthTimeout type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <ValidationMessage>Please enter a minimum value of 1 or leave empty for defaults.</ValidationMessage>
+                </ActiveHealthTimeout>
                 <PassiveHealthFailDuration type="IntegerField">
                     <MinimumValue>1</MinimumValue>
                     <ValidationMessage>Please enter a minimum value of 1 or leave empty for defaults.</ValidationMessage>
                 </PassiveHealthFailDuration>
                 <PassiveHealthMaxFails type="IntegerField">
-                    <MinimumValue>2</MinimumValue>
-                    <ValidationMessage>Please enter a minimum value of 2 or leave empty for defaults.</ValidationMessage>
+                    <MinimumValue>1</MinimumValue>
+                    <ValidationMessage>Please enter a minimum value of 1 or leave empty for defaults.</ValidationMessage>
                 </PassiveHealthMaxFails>
+                <PassiveHealthUnhealthyConnectionCount type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <ValidationMessage>Please enter a minimum value of 1 or leave empty for defaults.</ValidationMessage>
+                </PassiveHealthUnhealthyConnectionCount>
                 <RemoteIp type="NetworkField">
                     <AsList>Y</AsList>
                     <Strict>Y</Strict>

@@ -1,0 +1,166 @@
+This plugin offers dynamic DNS capabilities using the native backend.
+
+Plugin Changelog
+================
+
+2.0
+
+* Backends were split into two plugins, os-ddclient (legacy) and os-dyndns (native)
+
+1.34
+
+* Add Ionos IPv4 and IPv6 support (contributed by Clemens Hardewig)
+* Clear the cache of PPP accounts on CARP MASTER (contributed by Patrick Monfette)
+* Defer service start to allow DNS services to come up beforehand
+
+1.33
+
+* Add force refresh (contributed by claudioguareschi)
+* Cache supported provider lookup (contributed by Emanuele Baglini)
+
+1.32
+
+* Fix lstrip that should be removeprefix (contributed by Mark Youngman)
+* Add native porkbun script (contributed by 5t0n3)
+
+1.31
+
+* Add multiple hostname support for cloudflare (contributed by Maksim Tokarev)
+* Add all-inkl.com KAS API DynDNS provider (contributed by Carsten Kallies)
+* Fix missing logging URLs from ACL (contributed by Konstantinos Spartalis)
+
+1.30
+
+* Add native backend support for Hostinger (contributed by Leandro Scardua)
+* Fix Hetzner existing record update (contributed by Julian Nikodemus)
+* Fix PowerDNS URL validation
+
+1.29
+
+* Add native backend support for Hetzner DNS (contributed by Michael J. Arcan)
+* Add native backend support for dnspod.cn (contributed by Ansen)
+* Add Cloudflare DNS IP check option (contributed by GTechAlpha)
+
+1.28
+
+* Add native backend support for PowerDNS API (contributed by Oliver Traber)
+
+1.27
+
+* Add support for altering IPv6 addresses in native backend (contributed by SaarLAN-Pissbeutel)
+* Add Akamai to checkip providers (contributed by Rajiv Aaron Manglani)
+* Fix Netcup host/domain recognition (contributed by SaarLAN-Pissbeutel)
+* Empty IP send to DNS provider and replace dyndns by dynu (contributed by Meliox)
+* Removed defunct ip4only.me and ip6only.me
+
+1.25
+
+* Add DigitalOcean support to native backend (contributed by Olly Baker)
+
+1.24
+
+* Refactored IP matching (contributed by Rob van Oostenrijk)
+
+1.23
+
+* Add dashboard widget
+
+1.22
+
+* Add gandi support
+* Optionally support descriptive values for account selection when using native backend
+
+1.21
+
+* Add Netcup support (contributed by Ingo Lafrenz)
+* Use '==' instead of 'is' in Domeneshop Python support (contributed by ssmendon)
+* Update DNS record instead of overwriting in Cloudflare Python support (contributed by lin-xianming)
+* Improve service information fetch by avoiding creation of a model
+
+1.20
+
+* Add system parameter to native dyndns2 requesto (contributed by Jakub Gargul)
+
+1.19
+
+* Add native service for Domeneshop (contributed by Bernhard Frenking)
+
+1.18
+
+* Default to native backend for new installs
+* Fix permission of ddclient.json
+
+1.16
+
+* Add custom GET/PUT protocols to native backend (contributed by DaCookie4u)
+* Consider all 2xx status codes as success in native dyndns2 implementation
+
+1.15
+
+* Add AWS Route53 and DuckDNS to native backend (contributed by Greg Glockner)
+* Fix JSON output with disabled trailing accounts/escaping and empty stats in AccountField
+* Rename Python-based "OPNsense" backend to "native" to prevent ambiguity
+* Do not update on native backend when IP detection failed and emit a warning instead
+* Add desec to native backend (contributed by Clemens Hardewig)
+
+1.14
+
+* Add "post" protocol in custom service type
+
+1.13
+
+* Fix not returning IP address as a string in native backend (contributed by Sean Kelly)
+* Fix PID file handling for native backend
+* Use API token for cloudflare native backend if available (contributed by juantxorena)
+* Read proxied attribute from cloudflare hostname and send it back to prevent it being removed
+* Move accounting of "last accessed timestamp" to poller in native backend
+
+1.12
+
+* Add cloudflare implementation for native backend (contributed by Thomas Cekal)
+* Allow custom target hostname for dyndns2 protocol in native backend
+* Require a selected interface through validation when interface check method is used
+
+1.11
+
+* Add Python-based native backend
+* Add AzureDNS backend using OAuth 2.0
+* Add dyndns2 backend using said API
+
+1.9
+
+* Add icanhazip.com as a checkip provider (contributed by Matt Parnell)
+* Configurable checkip (contributed by Christian Schulze)
+* Allow % characters in usernames
+* Fix parsing short IPv6 addresses from external service (contributed by Patrick Grupp)
+
+1.8
+
+* Time out checkip script after 10 seconds
+
+1.7
+
+* Add current ip address and updated timestamp to search api and grid
+
+1.5
+
+* Add service control, XMLRPC registration and syslog target
+
+1.3
+
+* Add checkip settings per account using selected source interface when provided
+
+1.2
+
+* Add root zone and wildcard support
+
+1.1
+
+* Add option to force SSL, on by default (contributed by Robin Mueller)
+* Add use interface as IP source
+* Fix ip6only.me (contributed by Robin Mueller)
+* Fix uppercase use in usernames
+
+1.0
+
+* Initial release

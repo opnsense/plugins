@@ -6,10 +6,16 @@
         <help>Enter a username. Afterwards, select it in a "Domain" or "Subdomain" to restrict access with Basic Auth.</help>
     </field>
     <field>
+        <id>basicauth.hash_algorithm</id>
+        <label>Hash Algorithm</label>
+        <type>dropdown</type>
+        <help>Select the password hash algorithm. All users added to the same domain, subdomain or handler must use the same hash algorithm.</help>
+    </field>
+    <field>
         <id>basicauth.basicauthpass</id>
         <label>Password</label>
         <type>text</type>
-        <help>Enter a password. It will be hashed with bcrypt. It can only be set and changed but will not be visible anymore.</help>
+        <help>Enter a password. It will be hashed with the selected algorithm. It can only be set and changed but will not be visible anymore.</help>
         <grid_view>
             <ignore>true</ignore>
         </grid_view>

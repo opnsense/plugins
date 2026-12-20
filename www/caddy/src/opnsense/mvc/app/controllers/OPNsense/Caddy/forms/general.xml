@@ -38,6 +38,24 @@
         </field>
         <field>
             <type>header</type>
+            <label>TLS Settings</label>
+        </field>
+        <field>
+            <id>caddy.general.TlsProtocols</id>
+            <label>TLS Protocols</label>
+            <type>select_multiple</type>
+            <hint>Default</hint>
+            <help>Select the allowed TLS versions.</help>
+        </field>
+        <field>
+            <id>caddy.general.TlsCurves</id>
+            <label>TLS Curves</label>
+            <type>select_multiple</type>
+            <hint>Default</hint>
+            <help>Select the supported key exchange groups.</help>
+        </field>
+        <field>
+            <type>header</type>
             <label>HTTP Settings</label>
         </field>
         <field>
@@ -63,6 +81,12 @@
         <field>
             <type>header</type>
             <label>Server Settings</label>
+        </field>
+        <field>
+            <id>caddy.general.StrictSniHost</id>
+            <label>Strict SNI Host</label>
+            <type>checkbox</type>
+            <help>Reject TLS requests with HTTP status 421 when the Host header does not match the Server Name Indication (SNI). This can prevent HTTP/2 connection coalescing from bypassing Layer4 SNI routing.</help>
         </field>
         <field>
             <id>caddy.general.accesslist</id>
@@ -115,6 +139,18 @@
             <hint>300</hint>
             <help>idle is a duration value in seconds that sets the maximum time to wait for the next request when keep-alives are enabled. The default value helps to avoid resource exhaustion.</help>
         </field>
+        <field>
+            <type>header</type>
+            <label>Listener Settings</label>
+        </field>
+        <field>
+            <id>caddy.general.ProxyProtocolAllow</id>
+            <label>Proxy Protocol Sources</label>
+            <type>select_multiple</type>
+            <style>tokenize</style>
+            <allownew>true</allownew>
+            <help>Enter one or multiple trusted proxy source IP addresses or networks in CIDR notation. PROXY protocol headers received from these sources will be accepted and used to determine the original client connection information. Only applies when Layer 4 Proxy is enabled.</help>
+        </field>
     </tab>
     <tab id="general-logsettings" description="Log Settings">
         <field>
@@ -133,7 +169,7 @@
             <id>caddy.general.LogAccessPlain</id>
             <label>Log HTTP Access in JSON Format</label>
             <type>checkbox</type>
-            <help>Log HTTP access in a standard JSON logfile per domain. Use this option combined with "HTTP Access Log" in a "Domain". Enabling this will make the HTTP Access Log disappear from the standard Log File. Logs can be found in the filesystem at "/var/log/caddy/access/".</help>
+            <help>Log HTTP access in a standard JSON logfile per domain in addition to the standard Log File. Use this option combined with "HTTP Access Log" in a "Domain". JSON logs can be found in the filesystem at "/var/log/caddy/access/".</help>
         </field>
         <field>
             <id>caddy.general.LogAccessPlainKeep</id>

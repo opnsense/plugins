@@ -33,7 +33,7 @@ namespace OPNsense\Netbird\Api;
 
 use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\Core\Backend;
-use OPNsense\Netbird\Authentication;
+use OPNsense\Core\Config;
 
 /**
  * netbird authentication controller
@@ -44,59 +44,126 @@ class AuthenticationController extends ApiMutableModelControllerBase
     protected static $internalModelName = 'authentication';
     protected static $internalModelClass = '\OPNsense\Netbird\Authentication';
 
-    public function getAction(): array
+    public function upAction(): array
     {
-        $mdl = new Authentication();
+        if (!$this->request->isPost()) {
+            return ['result' => 'failed'];
+        }
+        $this->throwReadOnly();
 
-        $managementUrl = $mdl->managementUrl->getValue();
-        $setupKey = $mdl->setupKey->getValue();
+        $backend = new Backend();
+        $usedKey = (string)(Config::getInstance()->object()->OPNsense->netbird->authentication->setupKey ?? '');
 
-        $result = [
-            'authentication' => [
-                'managementUrl' => $managementUrl,
-                'setupKey' => '',
-            ]
-        ];
-
-        if (!empty($setupKey)) {
-            $result['authentication']['%setupKey'] = substr($setupKey, 0, 5) . str_repeat('*', max(0, strlen($setupKey) - 7));
+        $status = json_decode((string)$backend->configdRun('netbird status-json'), true);
+        if (json_last_error() === JSON_ERROR_NONE && ($status['management']['connected'] ?? false) === true) {
+            if (trim($usedKey) === '') {
+                return [
+                    'result' => '',
+                    'connected' => true,
+                ];
+            }
+            /* registering with a new setup key requires a fresh login */
+            $backend->configdRun('netbird down');
         }
 
-        return $result;
+        $raw = trim((string)$backend->configdRun('netbird up-setup-key'));
+        $up = json_decode($raw, true);
+        if (is_array($up) && array_key_exists('ok', $up)) {
+            $upOk = $up['ok'] === true;
+            $result = trim((string)($up['output'] ?? ''));
+        } else {
+            $upOk = false;
+            $result = $raw;
+        }
+
+        $status = json_decode((string)$backend->configdRun('netbird status-json'), true);
+        $connected = $upOk &&
+            json_last_error() === JSON_ERROR_NONE &&
+            ($status['management']['connected'] ?? false) === true;
+
+        if ($connected && $usedKey !== '') {
+            /* the setup key is not needed anymore once the peer is registered */
+            $config = Config::getInstance();
+            $config->lock();
+            try {
+                $cfg = $config->object();
+                if ((string)($cfg->OPNsense->netbird->authentication->setupKey ?? '') === $usedKey) {
+                    $cfg->OPNsense->netbird->authentication->setupKey = '';
+                    $config->save();
+                }
+            } finally {
+                $config->unlock();
+            }
+        }
+
+        return [
+            'result' => $result,
+            'connected' => $connected,
+        ];
     }
 
-    public function upAction()
+    /**
+     * Move a registered peer to the network the stored setup key belongs to. This runs in a single request,
+     * as the client may lose access to this firewall halfway through.
+     */
+    public function reconnectAction(): array
     {
-        $backend = new Backend();
-        $mdl = new Authentication();
+        if (!$this->request->isPost()) {
+            return ['result' => 'failed'];
+        }
+        $this->throwReadOnly();
 
-        $status = json_decode($backend->configdRun("netbird status-json"), true);
-        $connected = $status['management']['connected'] ?? false;
+        /* the admin may lose the session through NetBird while this runs, finish the move regardless */
+        ignore_user_abort(true);
 
-        if (json_last_error() === JSON_ERROR_NONE && $connected === true) {
-            $backend->configdRun("netbird down");
+        $setupKey = $this->getModel()->setupKey->getValue();
+        if (trim($setupKey) === '') {
+            return [
+                'result' => gettext('A setup key is required to change the NetBird network.'),
+                'connected' => false,
+            ];
         }
 
+        /*
+         * A management server that still knows this peer logs it in with its existing identity and ignores the
+         * setup key, so "down" and "up" alone would return to the previous network.
+         */
+        $lines = explode("\n", trim((string)(new Backend())->configdRun('netbird deregister')));
+        if (trim(end($lines)) !== 'OK') {
+            /* the CLI prints its reason; a timeout leaves no output at all */
+            $output = trim(implode("\n", $lines));
+            return [
+                'result' => gettext('Unable to deregister from the current NetBird network.') .
+                    ($output !== '' ? "\n" . $output : ''),
+                'connected' => false,
+            ];
+        }
 
-        $result = $backend->configdpRun('netbird up-setup-key', [
-            $mdl->managementUrl->getValue(),
-            $mdl->setupKey->getValue()
-        ]);
-
-        return ['result' => trim($result)];
+        return $this->upAction();
     }
 
     public function downAction(): array
     {
+        if (!$this->request->isPost()) {
+            return ['result' => 'failed'];
+        }
+        $this->throwReadOnly();
+
         $backend = new Backend();
 
-        $status = json_decode($backend->configdRun("netbird status-json"), true);
-        $connected = $status['management']['connected'] ?? false;
+        $status = json_decode((string)$backend->configdRun('netbird status-json'), true);
+        $connected = json_last_error() === JSON_ERROR_NONE && ($status['management']['connected'] ?? false) === true;
 
-        if (json_last_error() === JSON_ERROR_NONE && $connected === true) {
-            $result = $backend->configdRun("netbird down");
-            return ['result' => trim($result)];
+        if ($connected) {
+            $raw = trim((string)$backend->configdRun('netbird down'));
+            return [
+                'result' => $raw === 'OK' ? '' : $raw,
+                'disconnected' => $raw === 'OK',
+            ];
         }
-        return ['result' => 'already disconnected or not running'];
+        return [
+            'result' => 'already disconnected or not running',
+            'disconnected' => true,
+        ];
     }
 }

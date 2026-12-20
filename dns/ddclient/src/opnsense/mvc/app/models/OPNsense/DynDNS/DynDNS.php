@@ -37,6 +37,8 @@ use OPNsense\Base\Messages\Message;
  */
 class DynDNS extends BaseModel
 {
+    public const BACKEND = 'ddclient';
+
     public function performValidation($validateFullModel = false)
     {
         $messages = parent::performValidation($validateFullModel);

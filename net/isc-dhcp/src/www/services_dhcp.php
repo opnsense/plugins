@@ -48,8 +48,8 @@ function validate_partial_mac_list($maclist)
 
 function reconfigure_dhcpd()
 {
-    system_resolver_configure();
-    dhcpd_dhcp4_configure();
+    configd_run('dns reload');
+    dhcpd_dhcp_configure(false, 'inet');
     clear_subsystem_dirty('staticmaps');
 }
 
@@ -416,7 +416,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             }
             write_config();
             if (isset($exec_filter_configure)) {
-                filter_configure();
+                configd_run('filter reload');
             }
             reconfigure_dhcpd();
             header(url_safe('Location: /services_dhcp.php?if=%s', array($if)));
@@ -621,6 +621,7 @@ include("head.inc");
         <?php if (is_subsystem_dirty('staticmaps')): ?><br/>
         <?php print_info_box_apply(gettext("The static mapping configuration has been changed") . ".<br />" . gettext("You must apply the changes in order for them to take effect."));?><br />
         <?php endif; ?>
+        <?php print_alert_box(gettext("This component is End of Life and will be removed in OPNsense 27.7 (July 2027)."), 'warning'); ?>
         <section class="col-xs-12">
             <div class="tab-content content-box col-xs-12">
               <form method="post" name="iform" id="iform">

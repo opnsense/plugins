@@ -1,7 +1,7 @@
 <model>
     <mount>//OPNsense/netbird/settings</mount>
     <description>NetBird settings</description>
-    <version>1.2.0</version>
+    <version>1.3.0</version>
     <items>
         <general>
             <enable type="BooleanField">
@@ -11,25 +11,41 @@
             <wireguardPort type="IntegerField">
                 <Default>51820</Default>
                 <Required>Y</Required>
-                <minimum>1</minimum>
-                <maximum>65535</maximum>
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>65535</MaximumValue>
                 <ValidationMessage>Please specify a valid port.</ValidationMessage>
             </wireguardPort>
-            <ipmapping type="TextField">
+            <mtu type="IntegerField">
+                <Default>1280</Default>
+                <Required>Y</Required>
+                <MinimumValue>576</MinimumValue>
+                <MaximumValue>8192</MaximumValue>
+                <ValidationMessage>Please specify a valid MTU (576-8192).</ValidationMessage>
+            </mtu>
+            <ipmapping type="CSVListField">
                 <MaskPerItem>Y</MaskPerItem>
                 <Mask>/^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}(?:\/(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}|[a-zA-Z][a-zA-Z0-9_.-]*))?$/u</Mask>
+                <ValidationMessage>Please specify an external IP, optionally followed by /local IP or /interface.</ValidationMessage>
             </ipmapping>
-        </general>
-        <firewall>
-            <allowConfig type="BooleanField">
-                <Default>1</Default>
-                <Required>Y</Required>
-            </allowConfig>
-            <blockInboundConnection type="BooleanField">
+            <ifaceBlacklist type="InterfaceField">
+                <Multiple>Y</Multiple>
+                <Filters>
+                    <if>/^(?!lo|wt)/</if>
+                </Filters>
+            </ifaceBlacklist>
+            <networkMonitor type="BooleanField">
                 <Default>0</Default>
                 <Required>Y</Required>
-            </blockInboundConnection>
-        </firewall>
+            </networkMonitor>
+            <disableAutoConnect type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </disableAutoConnect>
+            <forceRelay type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </forceRelay>
+        </general>
         <ssh>
             <enable type="BooleanField">
                 <Default>0</Default>
@@ -58,33 +74,48 @@
         </ssh>
         <dns>
             <enable type="BooleanField">
-                <Default>1</Default>
+                <Default>0</Default>
                 <Required>Y</Required>
             </enable>
         </dns>
         <routing>
-            <accessLan type="BooleanField">
-                <Default>1</Default>
+            <trafficHandling type="OptionField">
+                <Default>netbird</Default>
                 <Required>Y</Required>
-            </accessLan>
-            <acceptClientRoutes type="BooleanField">
-                <Default>1</Default>
-                <Required>Y</Required>
-            </acceptClientRoutes>
+                <OptionValues>
+                    <netbird>NetBird mode (userspace filter and forwarder)</netbird>
+                    <opnsense>OPNsense mode (pf and kernel routing)</opnsense>
+                </OptionValues>
+            </trafficHandling>
             <acceptServerRoutes type="BooleanField">
                 <Default>1</Default>
                 <Required>Y</Required>
             </acceptServerRoutes>
+            <accessLan type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </accessLan>
+            <blockInbound type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </blockInbound>
+            <acceptClientRoutes type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </acceptClientRoutes>
         </routing>
         <postquantum>
-            <enableRosenpass type="BooleanField">
-                <Default>0</Default>
+            <mode type="OptionField">
+                <Default>off</Default>
                 <Required>Y</Required>
-            </enableRosenpass>
-            <rosenpassPermissive type="BooleanField">
-                <Default>0</Default>
-                <Required>Y</Required>
-            </rosenpassPermissive>
+                <OptionValues>
+                    <off>Disabled</off>
+                    <mlkem_permissive>ML-KEM (permissive, recommended)</mlkem_permissive>
+                    <mlkem_strict>ML-KEM (strict)</mlkem_strict>
+                    <rosenpass_permissive>Rosenpass (permissive, deprecated)</rosenpass_permissive>
+                    <rosenpass_strict>Rosenpass (strict, deprecated)</rosenpass_strict>
+                </OptionValues>
+            </mode>
         </postquantum>
         <syslog>
             <logLevel type="OptionField">

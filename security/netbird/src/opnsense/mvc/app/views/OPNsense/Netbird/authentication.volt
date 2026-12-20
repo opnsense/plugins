@@ -29,44 +29,99 @@
  #}
 
 <script>
-    function updateNetBirdStatusUI() {
+    function updateNetBirdStatusUI(actionOutput = '', isError = false) {
         ajaxGet('/api/netbird/settings/get', {}, (settings) => {
-            const isEnabled = settings.settings?.general?.enable === '1';
+            const isEnabled = settings?.settings?.general?.enable === '1';
 
             const updateUI = (isConnected) => {
                 const $connectBtn = $("#connectBtn");
                 const $disconnectBtn = $("#disconnectBtn");
+                const $reconnectBtn = $("#reconnectBtn");
 
-                $("#netbird-actions").removeClass("hidden");
+                $("#netbird-actions").toggleClass("hidden", !isEnabled);
 
                 let message;
                 let type;
                 if (!isEnabled) {
-                    message = "Enable NetBird first";
+                    message = "{{ lang._('Enable NetBird first') }}";
                     type = "warning";
                 } else {
-                    message = isConnected ? "NetBird is connected" : "NetBird is not connected";
-                    type = isConnected ? "info" : "warning";
+                    message = isConnected
+                        ? "{{ lang._('NetBird is connected') }}"
+                        : "{{ lang._('NetBird is not connected') }}";
+                    type = isError ? "danger" : (isConnected ? "info" : "warning");
                 }
 
-                $connectBtn.toggleClass("hidden", isConnected);
-                $disconnectBtn.toggleClass("hidden", !isConnected);
+                if (actionOutput) {
+                    message += "\n" + actionOutput;
+                }
 
-                $("#status").removeClass().addClass("alert alert-" + type).text(message).show();
+                $connectBtn.toggleClass("hidden", !isEnabled || isConnected);
+                $disconnectBtn.toggleClass("hidden", !isEnabled || !isConnected);
+                $reconnectBtn.toggleClass("hidden", !isEnabled || !isConnected);
+                $("#authentication\\.setupKey").attr(
+                    "placeholder",
+                    isConnected
+                        ? "{{ lang._('Registered (key cleared)') }}"
+                        : "XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+                );
+
+                $("#status")
+                    .removeClass()
+                    .addClass("alert alert-" + type)
+                    .css("white-space", "pre-wrap")
+                    .text(message)
+                    .show();
             };
 
             if (!isEnabled) {
                 updateUI(false);
             } else {
                 ajaxGet('/api/netbird/status/status', {}, (data) => {
-                    const isConnected = data.management?.connected === true;
+                    const isConnected = data?.management?.connected === true;
                     updateUI(isConnected);
                 });
             }
         });
     }
 
+    /* SimpleActionButton only calls its endpoint once the returned deferred resolves */
+    function confirmTunnelDrop(title, message, confirmLabel) {
+        const dfObj = new $.Deferred();
+        BootstrapDialog.confirm({
+            type: BootstrapDialog.TYPE_WARNING,
+            title: title,
+            message: message,
+            btnCancelLabel: "{{ lang._('Cancel') }}",
+            btnOKLabel: confirmLabel,
+            callback: (confirmed) => {
+                confirmed ? dfObj.resolve() : dfObj.reject();
+            }
+        });
+        return dfObj;
+    }
+
+    function saveAuthentication() {
+        const dfObj = new $.Deferred();
+        saveFormToEndpoint("/api/netbird/authentication/set", 'frmAuthentication', () => {
+            dfObj.resolve();
+        }, true, () => {
+            dfObj.reject();
+        });
+        return dfObj;
+    }
+
+    function onConnectResult(data) {
+        if (data?.connected) {
+            $("#authentication\\.setupKey").val("");
+        }
+        const output = data?.connected ? '' : (data?.result || '');
+        updateServiceControlUI('netbird');
+        updateNetBirdStatusUI(output, !data?.connected);
+    }
+
     $(document).ready(() => {
+        $("#authentication\\.setupKey").attr("placeholder", "XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX");
         mapDataToFormUI({
             'frmAuthentication': "/api/netbird/authentication/get"
         }).done(() => {
@@ -75,25 +130,35 @@
         });
 
         $("#connectBtn").SimpleActionButton({
+            onPreAction: saveAuthentication,
+            onAction: onConnectResult
+        });
+
+        $("#reconnectBtn").SimpleActionButton({
             onPreAction: () => {
-                const dfObj = new $.Deferred();
-                saveFormToEndpoint("/api/netbird/authentication/set", 'frmAuthentication', () => {
-                    dfObj.resolve();
-                }, true, () => {
-                    dfObj.reject();
-                });
-                return dfObj;
+                if ($("#authentication\\.setupKey").val().trim() === '') {
+                    BootstrapDialog.warning("{{ lang._('Enter a setup key for the new NetBird network first.') }}");
+                    return (new $.Deferred()).reject();
+                }
+                return confirmTunnelDrop(
+                    "{{ lang._('Change NetBird network') }}",
+                    "{{ lang._('This removes the firewall from its current NetBird network and registers it again using the new management URL and setup key entered here. If that fails, the firewall stays disconnected. If you are reaching it through NetBird, make sure you have an alternative way to access it.') }}",
+                    "{{ lang._('Change') }}"
+                ).then(saveAuthentication);
             },
-            onAction: () => {
-                updateServiceControlUI('netbird');
-                updateNetBirdStatusUI();
-            }
+            onAction: onConnectResult
         });
 
         $("#disconnectBtn").SimpleActionButton({
-            onAction: () => {
+            onPreAction: () => confirmTunnelDrop(
+                "{{ lang._('Disconnect NetBird') }}",
+                "{{ lang._('This takes the tunnel offline. If you are reaching this firewall through NetBird, you will need an alternative way to access it.') }}",
+                "{{ lang._('Disconnect') }}"
+            ),
+            onAction: (data) => {
+                const output = (data?.result && data.result !== 'OK') ? data.result : '';
                 updateServiceControlUI('netbird');
-                updateNetBirdStatusUI();
+                updateNetBirdStatusUI(output, data?.disconnected === false);
             }
         });
     });
@@ -106,7 +171,7 @@
 <section class="page-content-main hidden" id="netbird-actions">
     <div class="content-box">
         <div class="col-md-12">
-            </br>
+            <br/>
             <button class="btn btn-primary hidden" id="connectBtn"
                 data-endpoint="/api/netbird/authentication/up"
                 data-label="{{ lang._('Connect') }}"
@@ -117,6 +182,12 @@
                 data-endpoint="/api/netbird/authentication/down"
                 data-label="{{ lang._('Disconnect') }}"
                 data-error-title="{{ lang._('Error disconnecting NetBird') }}"
+                type="button"
+            ></button>
+            <button class="btn btn-default hidden" id="reconnectBtn"
+                data-endpoint="/api/netbird/authentication/reconnect"
+                data-label="{{ lang._('Connect with new credentials') }}"
+                data-error-title="{{ lang._('Error connecting NetBird') }}"
                 type="button"
             ></button>
             <br/><br/>

@@ -3,10 +3,12 @@
     "product_arch": "%%PLUGIN_ARCH%%",
     "product_conflicts": "%%PLUGIN_CONFLICTS%%",
     "product_email": "%%PLUGIN_MAINTAINER%%",
+    "product_fingerprint": "%%PLUGIN_HASH%%:%%PLUGIN_TREE%%",
     "product_hash": "%%PLUGIN_HASH%%",
     "product_id": "%%PLUGIN_PKGNAME%%",
     "product_name": "%%PLUGIN_NAME%%",
     "product_tier": "%%PLUGIN_TIER%%",
+    "product_tree": "%%PLUGIN_TREE%%",
     "product_version": "%%PLUGIN_PKGVERSION%%",
     "product_website": "%%PLUGIN_WWW%%"
 }

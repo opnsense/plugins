@@ -102,7 +102,7 @@ if ($fin && flock($fin, LOCK_EX)) {
 }
 
 if (isset($opts['s'])) {
-    dhcpd_dhcp6_configure();
+    dhcpd_dhcp_configure(false, 'inet6');
 }
 
 echo json_encode(["removed_leases" => $removed_leases]);

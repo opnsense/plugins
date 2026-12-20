@@ -75,6 +75,9 @@ function netbird_configure()
 function netbird_configure_do($verbose = false)
 {
     service_log('Sync NetBird config...', $verbose);
-    (new \OPNsense\Netbird\Settings())->syncConfig();
-    service_log("done.\n", $verbose);
+    if ((new \OPNsense\Netbird\Settings())->syncConfig()) {
+        service_log("done.\n", $verbose);
+    } else {
+        service_log("failed.\n", $verbose);
+    }
 }

@@ -262,7 +262,11 @@ class ReverseProxyController extends ApiMutableModelControllerBase
                 && !empty(trim($postData['basicauth']['basicauthpass']))
             ) {
                 $plainPassword = $postData['basicauth']['basicauthpass'];
-                $hashedPassword = password_hash($plainPassword, PASSWORD_BCRYPT);
+                $hashedPassword = match ($postData['basicauth']['hash_algorithm'] ?? '') {
+                    'bcrypt' => password_hash($plainPassword, PASSWORD_BCRYPT),
+                    'argon2id' => password_hash($plainPassword, PASSWORD_ARGON2ID),
+                    default => ''
+                };
                 $_POST['basicauth']['basicauthpass'] = $hashedPassword;
             }
         }
@@ -279,7 +283,11 @@ class ReverseProxyController extends ApiMutableModelControllerBase
                 && !empty(trim($postData['basicauth']['basicauthpass']))
             ) {
                 $plainPassword = $postData['basicauth']['basicauthpass'];
-                $hashedPassword = password_hash($plainPassword, PASSWORD_BCRYPT);
+                $hashedPassword = match ($postData['basicauth']['hash_algorithm'] ?? '') {
+                    'bcrypt' => password_hash($plainPassword, PASSWORD_BCRYPT),
+                    'argon2id' => password_hash($plainPassword, PASSWORD_ARGON2ID),
+                    default => ''
+                };
                 $_POST['basicauth']['basicauthpass'] = $hashedPassword;
             }
         }

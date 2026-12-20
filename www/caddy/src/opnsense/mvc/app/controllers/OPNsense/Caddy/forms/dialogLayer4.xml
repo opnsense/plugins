@@ -27,7 +27,7 @@
         <id>layer4.Type</id>
         <label>Routing Type</label>
         <type>dropdown</type>
-        <help>Choose either "listener_wrappers" for multiplexing protocols on the default HTTP and HTTPS ports on OSI Layer 7, or "global" for raw TCP/UDP traffic routing on a custom "Local port" on OSI Layer 4 with optional OSI Layer 7 protocol matching.</help>
+        <help>Choose "listener_wrappers" for TCP routing on the HTTP and HTTPS listeners, "packet_conn_wrappers" for UDP routing on the HTTP/3 listener, or "global" for TCP/UDP routing on a custom local port.</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>
@@ -36,8 +36,7 @@
         <id>layer4.Protocol</id>
         <label>Protocol</label>
         <type>dropdown</type>
-        <style>selectpicker style_type</style>
-        <help>Match the received traffic on OSI Layer 4, either TCP or UDP. When "Routing Type" is "listener_wrappers", currently only TCP will match.</help>
+        <help>Match the received traffic on OSI Layer 4, either TCP or UDP. Choose TCP for "listener_wrappers", UDP for "packet_conn_wrappers", or either protocol for "global".</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>
@@ -60,7 +59,7 @@
         <id>layer4.Matchers</id>
         <label>Matchers</label>
         <type>dropdown</type>
-        <help>Match the received traffic on OSI Layer 7. When choosing a protocol like TLS, it will be matched and routed to the upstream destination. When "Routing Type" of the matcher is "listener_wrapper", any unmatched traffic will be received by the "HTTP App" (reverse_proxy). When "Routing Type" of the matcher is "global", unmatched traffic will be consumed and blocked. Choose "ANY" to not match on OSI Layer 7 and allow any traffic.</help>
+        <help>Match the received traffic on OSI Layer 7. When choosing a protocol like TLS, it will be matched and routed to the upstream destination. With "listener_wrappers", unmatched traffic continues to the HTTP app. With "packet_conn_wrappers", unmatched UDP flows continue to HTTP/3. When "Routing Type" of the matcher is "global", unmatched traffic will be consumed and blocked. Choose "ANY" to not match on OSI Layer 7 and allow any traffic.</help>
     </field>
     <field>
         <id>layer4.FromDomain</id>
@@ -171,33 +170,102 @@
         <collapse>true</collapse>
     </field>
     <field>
+        <type>subheader</type>
+        <label>Load Balance</label>
+    </field>
+    <field>
         <id>layer4.lb_policy</id>
         <label>Load Balance Policy</label>
         <type>dropdown</type>
         <style>selectpicker</style>
-        <help>lb_policy is the name of the load balancing policy, along with any options. For policies that involve hashing, the highest-random-weight (HRW) algorithm is used to ensure that a client or request with the same hash key is mapped to the same upstream, even if the list of upstreams changes.</help>
+        <help>lb_policy is the name of the load balancing policy, along with any options. For policies that involve hashing, the highest-random-weight (HRW) algorithm is used to ensure that a client or request with the same hash key is mapped to the same upstream, even if the list of upstreams change.</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>
     </field>
     <field>
+        <id>layer4.lb_try_duration</id>
+        <label>Load Balance Try Duration (s)</label>
+        <type>text</type>
+        <hint>0</hint>
+        <help>lb_try_duration is a duration value that defines how long to try selecting available backends for each request if the next available host is down. Clients will wait for up to this long while the load balancer tries to find an available upstream host. A reasonable starting point might be 5s since the HTTP transport's default dial timeout is 3s, so that should allow for at least one retry if the first selected upstream cannot be reached.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>layer4.lb_try_interval</id>
+        <label>Load Balance Try Interval (ms)</label>
+        <type>text</type>
+        <hint>250</hint>
+        <help>lb_try_interval is a duration value that defines how long to wait between selecting the next host from the pool. Only relevant when a request to an upstream host fails. Be aware that setting this to 0 with a non-zero lb_try_duration can cause the CPU to spin if all backends are down and latency is very low.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <type>subheader</type>
+        <label>Passive Health Check</label>
+    </field>
+    <field>
         <id>layer4.PassiveHealthFailDuration</id>
-        <label>Passive Health Fail Duration (s)</label>
+        <label>Fail Duration (s)</label>
         <type>text</type>
         <hint>off</hint>
         <help>fail_duration enables a passive health check when multiple destinations in "Upstream Domain" are set. It is a value that defines how long to remember a failed request. A duration of 1 or more seconds enables passive health checking. A reasonable starting point might be 30s to balance error rates with responsiveness when bringing an unhealthy upstream back online.</help>
-        <advanced>true</advanced>
         <grid_view>
             <visible>false</visible>
         </grid_view>
     </field>
     <field>
         <id>layer4.PassiveHealthMaxFails</id>
-        <label>Passive Health Max Fails</label>
+        <label>Max Fails</label>
         <type>text</type>
         <hint>1</hint>
         <help>max_fails is the maximum number of failed requests within fail_duration that are needed before considering an upstream to be down.</help>
-        <advanced>true</advanced>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>layer4.PassiveHealthUnhealthyConnectionCount</id>
+        <label>Unhealthy Connection Count</label>
+        <type>text</type>
+        <hint>off</hint>
+        <help>unhealthy_connection_count is the permissible number of simultaneous connections to a backend before marking it as down. In other words, if a particular backend is currently handling this many connections, then it is considered "overloaded" and other backends will be preferred instead.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <type>subheader</type>
+        <label>Active Health Check</label>
+    </field>
+    <field>
+        <id>layer4.ActiveHealthPort</id>
+        <label>Health Port</label>
+        <type>text</type>
+        <help>health_port is the port to use for active health checks, if different from the upstream's port.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>layer4.ActiveHealthInterval</id>
+        <label>Health Interval</label>
+        <type>text</type>
+        <hint>30</hint>
+        <help>health_interval is a duration value that defines how often to perform active health checks. Default: 30s.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>layer4.ActiveHealthTimeout</id>
+        <label>Health Timeout</label>
+        <type>text</type>
+        <hint>5</hint>
+        <help>health_timeout is a duration value that defines how long to wait for a reply before marking the backend as down. Default: 5s.</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>

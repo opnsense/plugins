@@ -74,6 +74,9 @@ function show_track6_form($if)
     <section class="page-content-main">
       <div class="container-fluid">
         <div class="row">
+  EOD;
+  print_alert_box(gettext("This component is End of Life and will be removed in OPNsense 27.7 (July 2027)."), 'warning');
+  echo <<<EOD
           <section class="col-xs-12">
             <div class="tab-content content-box col-xs-12">
               <form method="post" name="iform" id="iform">
@@ -122,14 +125,14 @@ function process_track6_form($if)
     $dhcpdv6cfg[$if] = $this_server;
     write_config();
     reconfigure_dhcpd();
-    filter_configure();
+    configd_run('filter reload');
     header(url_safe('Location: /services_dhcpv6.php?if=%s', array($if)));
 }
 
 function reconfigure_dhcpd()
 {
-    system_resolver_configure();
-    dhcpd_dhcp6_configure();
+    configd_run('dns reload');
+    dhcpd_dhcp_configure(false, 'inet6');
     clear_subsystem_dirty('staticmapsv6');
 }
 
@@ -419,7 +422,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
             reconfigure_dhcpd();
             if ($dhcpdv6_enable_changed) {
-                filter_configure();
+                configd_run('filter reload');
             }
 
             header(url_safe('Location: /services_dhcpv6.php?if=%s', array($if)));
@@ -555,6 +558,7 @@ include("head.inc");
         <?php if (is_subsystem_dirty('staticmapsv6')): ?><p>
         <?php print_info_box_apply(gettext("The static mapping configuration has been changed") . ".<br />" . gettext("You must apply the changes in order for them to take effect."));?><br />
         <?php endif; ?>
+        <?php print_alert_box(gettext("This component is End of Life and will be removed in OPNsense 27.7 (July 2027)."), 'warning'); ?>
         <section class="col-xs-12">
         <div class="tab-content content-box col-xs-12">
           <form method="post" name="iform" id="iform">
