@@ -136,16 +136,22 @@ class LeAccount extends LeCommon
                     return false;
                 }
 
-                // Reload to get most recent config
-                Config::getInstance()->forceReload();
-                $this->loadConfig(self::CONFIG_PATH, $this->uuid);
+                // Lock the config, which also reloads it, and rebuild the model from it.
+                Config::getInstance()->lock();
+                try {
+                    if (!$this->loadConfig(self::CONFIG_PATH, $this->uuid)) {
+                        return false;
+                    }
 
-                // Import account key into config
-                $this->config->key = base64_encode($account_key_content);
+                    // Import account key into config
+                    $this->config->key = base64_encode($account_key_content);
 
-                // Serialize to config and save
-                $this->model->serializeToConfig();
-                Config::getInstance()->save();
+                    // Serialize to config and save
+                    $this->model->serializeToConfig();
+                    Config::getInstance()->save();
+                } finally {
+                    Config::getInstance()->unlock();
+                }
 
                 // Refresh config objects
                 Config::getInstance()->forceReload();

@@ -32,6 +32,7 @@ Fixed:
 * fix cleared or changed settings being ignored (#5950)
 * fix API responses of certificate automation, import and reset actions (#6036)
 * fix firewall rules being replaced during HTTP-01 and TLS-ALPN-01 validation (#6055)
+* fix configuration changes being reverted (#6033)
 
 4.18
 

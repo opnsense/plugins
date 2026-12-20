@@ -262,18 +262,23 @@ abstract class LeCommon
      */
     public function setStatus(int $statusCode)
     {
-        // Update attributes.
-        $this->config->statusCode = $statusCode;
-        $this->config->statusLastUpdate = time();
+        // Lock the config, which also reloads it, and rebuild the model from it.
+        Config::getInstance()->lock();
+        try {
+            if (!$this->loadConfig($this::CONFIG_PATH, $this->uuid)) {
+                return false;
+            }
 
-        // Serialize to config and save
-        Config::getInstance()->unlock();
-        $this->model->serializeToConfig();
-        Config::getInstance()->save();
+            // Update attributes.
+            $this->config->statusCode = $statusCode;
+            $this->config->statusLastUpdate = time();
 
-        // Reload to get most recent config
-        Config::getInstance()->forceReload();
-        $this->loadConfig($this::CONFIG_PATH, $this->uuid);
+            // Serialize to config and save
+            $this->model->serializeToConfig();
+            Config::getInstance()->save();
+        } finally {
+            Config::getInstance()->unlock();
+        }
 
         return true;
     }
