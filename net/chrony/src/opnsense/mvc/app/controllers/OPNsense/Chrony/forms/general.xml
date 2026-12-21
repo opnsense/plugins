@@ -38,6 +38,24 @@
         <help>Set fallback peer if you use NTS and your system starts with wrong time. Best to only use this for internal trusted peers.</help>
     </field>
     <field>
+        <id>general.ntsserverenabled</id>
+        <label>Enable NTS Server</label>
+        <type>checkbox</type>
+        <help>Enable Chrony NTS server. Allowed Networks will need to be configured as well.</help>
+    </field>
+    <field>
+        <id>general.ntsport</id>
+        <label>NTS Listen Port</label>
+        <type>text</type>
+        <help>Set the port chrony NTS server while listen to.</help>
+    </field>
+    <field>
+        <id>general.ntsservercert</id>
+        <label>NTS Server Certificate</label>
+        <type>dropdown</type>
+        <help>Certificate to use for the NTS server. If you use the Acme client plugin, don't forget to add an automation so chrony reload the updated certificate.</help>
+    </field>
+    <field>
         <id>general.allowednetworks</id>
         <label>Allowed Networks</label>
         <style>tokenize</style>
