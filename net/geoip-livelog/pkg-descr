@@ -1,0 +1,21 @@
+GeoIP Live Log adds source and destination country information to the
+OPNsense firewall live log.  It reuses the GeoIP databases already maintained
+by the firewall alias GeoIP subsystem and shows a country flag and ISO code in
+dedicated Source GeoIP / Destination GeoIP columns.
+
+The plugin replaces the Firewall: Log Files: Live View menu entry with an
+enhanced version of the core live log page.  GeoIP fields are also searchable
+and are available in the detailed record popup.
+
+Requirements
+============
+
+* OPNsense 26.1 or newer (view based on the core 26.x fw_log.volt)
+* At least one GeoIP update should have populated /usr/local/share/GeoIP/alias.
+
+Plugin Changelog
+================
+
+1.0
+
+* Initial version with GeoIP columns, filtering and lazy alias index.

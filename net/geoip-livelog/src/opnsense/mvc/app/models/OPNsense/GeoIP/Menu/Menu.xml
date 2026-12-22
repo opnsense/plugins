@@ -1,0 +1,7 @@
+<menu>
+    <Firewall>
+        <LogFiles>
+            <Live url="/ui/geoip/livelog"/>
+        </LogFiles>
+    </Firewall>
+</menu>
