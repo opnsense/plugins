@@ -285,8 +285,8 @@ authenticate {
 #  Session database, used for checking Simultaneous-Use. Either the radutmp
 #  or rlm_sql module can handle this.
 #  The rlm_sql module is *much* faster
-#  With SQLite, check the sessions the default server's accounting
-#  writes to SQL, as its own session section does.
+#  With SQLite, the default server's accounting writes sessions to SQL:
+#  check them here too, as the default server's session section does.
 session {
 {% if helpers.exists('OPNsense.freeradius.general.sqlite') and OPNsense.freeradius.general.sqlite == '1' %}
         sql
