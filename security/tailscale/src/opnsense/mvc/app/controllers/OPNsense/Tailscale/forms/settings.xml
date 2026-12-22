@@ -54,6 +54,6 @@
         <label>Disable SNAT</label>
         <advanced>true</advanced>
         <type>checkbox</type>
-        <help>Disable source NAT to disable subnet routing (experimental).</help>
+        <help>Preserve source IPs on subnet traffic (experimental).</help>
     </field>
 </form>
