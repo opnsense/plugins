@@ -47,7 +47,7 @@ class Dns1984hosting extends Base implements LeValidationInterface
                 LeUtils::log_error('Required package oath-toolkit is NOT installed. Please install the package or remove the 1984Hosting TOTP Secret.');
                 return false;
             }
-            $this->acme_env['One984HOSTING_TOTP_Secret'] = (string)$this->config->dns_1984hosting_totp_secret;
         }
+        $this->acme_env['One984HOSTING_TOTP_Secret'] = (string)$this->config->dns_1984hosting_totp_secret;
     }
 }

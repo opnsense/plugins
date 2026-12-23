@@ -267,6 +267,11 @@ POSSIBILITY OF SUCH DAMAGE.
               <li>{{ lang._('Create %scertificates%s: Finally create the %scertificates%s and let the CA complete the validation process.') | format('<b>', '</b>', '<a href="/ui/acmeclient/certificates">', '</a>') }}</li>
             </ul>
             <p><b>{{ lang._("Please read the official documentation for the preferred CA before using this plugin. It should give you a good overview about how their implementation of the ACME protocol works, so you do not hit their %srate limits%s and avoid common misconfigurations. Otherwise all attempts to issue a certificate would most likely fail. ") | format('<a href="https://letsencrypt.org/docs/rate-limits/">', '</a>') }}</b>{{ lang._("Ensure to use a %stest CA%s when using this plugin for the first time or while testing a new challenge type. Note that you will have to reissue your certificates when switching from a test CA to a production CA to get valid certificates.") | format('<a href="https://letsencrypt.org/docs/staging-environment/">', '</a>') }}</p>
+            <p>{{ lang._("The ACME Client plugin fully supports OPNsense firewall clusters. Certificates created on the primary firewall will be synced to the backup firewall. However, managing ACME Client is only supported on the primary firewall, for multiple reasons:") }}</p>
+            <ul>
+              <li>{{ lang._('OPNsense HA sync is a one-way street: changes on the backup firewall cannot be synced to the primary firewall.') }}</li>
+              <li>{{ lang._('acme.sh manages private keys and other important runtime data. This data is stored in the filesystem and cannot be sycned to a backup firewall.') }}</li>
+            </ul>
             <p>{{ lang._('Please use the %sissue tracker%s to report bugs or request new features. Note that some CAs offer paid services. These services are not affiliated to this plugin. The maintainers and developers of this plugin will not provide support for paid services.') | format('<a href="https://github.com/opnsense/plugins/issues">', '</a>') }}</p>
         </div>
     </div>

@@ -44,8 +44,6 @@ class DnsSpaceship extends Base implements LeValidationInterface
         $this->acme_env['SPACESHIP_API_SECRET'] = (string)$this->config->dns_spaceship_api_secret;
 
         // optional root domain
-        if (!empty((string)$this->config->dns_spaceship_root_domain)) {
-            $this->acme_env['SPACESHIP_ROOT_DOMAIN'] = (string)$this->config->dns_spaceship_root_domain;
-        }
+        $this->acme_env['SPACESHIP_ROOT_DOMAIN'] = (string)$this->config->dns_spaceship_root_domain;
     }
 }

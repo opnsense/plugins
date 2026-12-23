@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/AcmeClient</mount>
-    <version>4.5.0</version>
+    <version>4.6.0</version>
     <description>A secure ACME Client plugin</description>
     <items>
         <settings>
@@ -353,6 +353,7 @@
                     <OptionValues>
                         <http01>HTTP-01</http01>
                         <dns01>DNS-01</dns01>
+                        <dnspersist01>DNS-PERSIST-01 (experimental)</dnspersist01>
                         <tlsalpn01>TLS-ALPN-01</tlsalpn01>
                     </OptionValues>
                 </method>
@@ -419,6 +420,13 @@
                     <Required>N</Required>
                     <Multiple>Y</Multiple>
                 </tlsalpn_acme_ipaddresses>
+                <dnspersist_service type="OptionField">
+                    <Required>Y</Required>
+                    <Default>manual</Default>
+                    <OptionValues>
+                        <manual>Manually added TXT record</manual>
+                    </OptionValues>
+                </dnspersist_service>
                 <dns_service type="OptionField">
                     <Required>Y</Required>
                     <Default>dns_freedns</Default>
@@ -476,11 +484,11 @@
                         <dns_freemyip>FreeMyIP</dns_freemyip>
                         <dns_gandi_livedns>Gandi LiveDNS</dns_gandi_livedns>
                         <dns_gcore>GCore Managed DNS</dns_gcore>
+                        <dns_glesys>Glesys</dns_glesys>
                         <dns_gd>GoDaddy.com</dns_gd>
                         <dns_gcloud>Google Cloud DNS</dns_gcloud>
                         <dns_googledomains>Google Domains</dns_googledomains>
                         <dns_gdnsdk>GratisDNS.dk</dns_gdnsdk>
-                        <dns_glesys>Glesys</dns_glesys>
                         <dns_hetzner>Hetzner</dns_hetzner>
                         <dns_hetznercloud>Hetzner Cloud</dns_hetznercloud>
                         <dns_hexonet>hexonet.com</dns_hexonet>
@@ -807,6 +815,9 @@
                 </dns_hostup_api_base>
                 <dns_hostup_ttl type="TextField">
                     <Required>N</Required>
+                    <Default>120</Default>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>86400</MaximumValue>
                 </dns_hostup_ttl>
                 <dns_hostup_zone_id type="TextField">
                     <Required>N</Required>
@@ -815,7 +826,7 @@
                     <Required>N</Required>
                 </dns_hostinger_token>
                 <dns_hosttech_token type="TextField">
-                    <Required>Y</Required>
+                    <Required>N</Required>
                 </dns_hosttech_token>
                 <dns_he_user type="TextField">
                     <Required>N</Required>
@@ -1083,6 +1094,36 @@
                 <dns_nsupdate_key type="TextField">
                     <Required>N</Required>
                 </dns_nsupdate_key>
+                <dns_nsupdate_keyalgo type="OptionField">
+                    <Required>N</Required>
+                    <Default>hmac-sha256</Default>
+                    <OptionValues>
+                        <hmac-md5/>
+                        <hmac-sha1/>
+                        <hmac-sha224/>
+                        <hmac-sha256/>
+                        <hmac-sha384/>
+                        <hmac-sha512/>
+                    </OptionValues>
+                </dns_nsupdate_keyalgo>
+                <dns_nsupdate_keyname type="TextField">
+                    <Required>N</Required>
+                    <Mask>/^[A-Za-z0-9._-]{1,255}$/</Mask>
+                    <ValidationMessage>Should be a key name consisting of letters, digits, dots, hyphens and underscores.</ValidationMessage>
+                </dns_nsupdate_keyname>
+                <dns_nsupdate_keysecret type="TextField">
+                    <Required>N</Required>
+                    <Mask>/^[A-Za-z0-9+\/]+={0,2}$/</Mask>
+                    <ValidationMessage>Should be a Base64 encoded secret.</ValidationMessage>
+                </dns_nsupdate_keysecret>
+                <dns_nsupdate_keytype type="OptionField">
+                    <Required>N</Required>
+                    <Default>tsig</Default>
+                    <OptionValues>
+                        <legacy>Legacy (named.conf format)</legacy>
+                        <tsig>Key name, algorithm and secret</tsig>
+                    </OptionValues>
+                </dns_nsupdate_keytype>
                 <dns_oci_cli_user type="TextField">
                     <Required>N</Required>
                 </dns_oci_cli_user>

@@ -262,18 +262,23 @@ abstract class LeCommon
      */
     public function setStatus(int $statusCode)
     {
-        // Update attributes.
-        $this->config->statusCode = $statusCode;
-        $this->config->statusLastUpdate = time();
+        // Lock the config, which also reloads it, and rebuild the model from it.
+        Config::getInstance()->lock();
+        try {
+            if (!$this->loadConfig($this::CONFIG_PATH, $this->uuid)) {
+                return false;
+            }
 
-        // Serialize to config and save
-        Config::getInstance()->unlock();
-        $this->model->serializeToConfig();
-        Config::getInstance()->save();
+            // Update attributes.
+            $this->config->statusCode = $statusCode;
+            $this->config->statusLastUpdate = time();
 
-        // Reload to get most recent config
-        Config::getInstance()->forceReload();
-        $this->loadConfig($this::CONFIG_PATH, $this->uuid);
+            // Serialize to config and save
+            $this->model->serializeToConfig();
+            Config::getInstance()->save();
+        } finally {
+            Config::getInstance()->unlock();
+        }
 
         return true;
     }
@@ -284,6 +289,56 @@ abstract class LeCommon
     public function setUuid(string $uuid)
     {
         $this->uuid = $uuid;
+    }
+
+    /**
+     * Remove the values recorded by acme.sh for the environment variables of
+     * this run from the given config files. acme.sh uses a recorded
+     * SAVED_<key> value when the variable is empty, and a recorded <key>
+     * value overrides the variable when acme.sh sources the file.
+     * @param $files array config files
+     * @return void
+     */
+    protected function clearRecordedConfigKeys(array $files)
+    {
+        if (empty($this->acme_env)) {
+            return;
+        }
+
+        // Match "<key>=" and "SAVED_<key>=" lines of all environment variables.
+        $keys = array_map(function ($key) {
+            return preg_quote($key, '/');
+        }, array_keys($this->acme_env));
+        $pattern = '/^(?:SAVED_)?(?:' . implode('|', $keys) . ') *=.*\n?/m';
+
+        foreach ($files as $filename) {
+            if (!is_file($filename)) {
+                continue;
+            }
+
+            // Read contents from file.
+            $contents = file_get_contents($filename);
+            if ($contents === false) {
+                LeUtils::log_error('reading acme.sh config file failed (' . $filename . ')');
+                continue;
+            }
+
+            // Remove the matching lines.
+            $cleared = preg_replace($pattern, '', $contents);
+            if ($cleared === null) {
+                LeUtils::log_error('clearing recorded config keys from acme.sh failed (' . $filename . ')');
+                continue;
+            }
+
+            // Write changes to the file.
+            if ($cleared !== $contents) {
+                if (file_put_contents($filename, $cleared) === false) {
+                    LeUtils::log_error('clearing recorded config keys from acme.sh failed (' . $filename . ')');
+                } else {
+                    LeUtils::log_debug('cleared recorded config keys from acme.sh (' . $filename . ')');
+                }
+            }
+        }
     }
 
     /**
@@ -324,5 +379,22 @@ abstract class LeCommon
                 }
             }
         }
+    }
+
+    /**
+     * Get the domain config files of this certificate below --cert-home.
+     * Each key type uses its own directory (e.g. "_ecc" suffix).
+     * @return array
+     */
+    protected function getDomainConfFiles()
+    {
+        $conf_files = array();
+        foreach (glob(sprintf(self::ACME_CERT_HOME_DIR, $this->cert_id) . '/*/*.conf') ?: [] as $filename) {
+            // OpenSSL config files end in ".csr.conf".
+            if (!preg_match('/\.csr\.conf$/i', $filename)) {
+                $conf_files[] = $filename;
+            }
+        }
+        return $conf_files;
     }
 }

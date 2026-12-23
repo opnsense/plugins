@@ -1,6 +1,6 @@
 {#
 
-Copyright (C) 2017-2021 Frank Wall
+Copyright (C) 2017-2026 Frank Wall
 OPNsense® is Copyright © 2014-2015 by Deciso B.V.
 All rights reserved.
 
@@ -67,6 +67,14 @@ POSSIBILITY OF SUCH DAMAGE.
                         $(".bind_plugin_warning").hide();
                     }
                 });
+                $("#validation\\.dns_nsupdate_keytype").change();
+            });
+            // Show the TSIG key fields of the selected nsupdate key configuration.
+            $("#validation\\.dns_nsupdate_keytype").change(function(){
+                $(".table_dns_nsupdate_key").hide();
+                if ($("#validation\\.method").val() == 'dns01' && $("#validation\\.dns_service").val() == 'dns_nsupdate') {
+                    $(".table_dns_nsupdate_key_" + $(this).val()).show();
+                }
             });
             $("#validation\\.http_service").change(function(){
                 var service_id = 'table_http_' + $(this).val();
@@ -113,6 +121,14 @@ POSSIBILITY OF SUCH DAMAGE.
               <li>{{ lang._('%sDNS-01:%s This is the most reliable challenge type and thus highly recommended when using this plugin. It requires that you control the DNS for your domain name and that your DNS provider is supported both %sby acme.sh%s and this plugin.') | format('<b>', '</b>', '<a href="https://github.com/acmesh-official/acme.sh/wiki/dnsapi" target="_blank">', '</a>') }}</li>
               <li>{{ lang._("%sHTTP-01:%s This challenge type usually requires manual configuration and is not recommended. The DNS name used in the certificate must point to the OPNsense host where the ACME Client plugin is running on. The integrated web service will try to guess the correct settings for your setup, but this may not always work out-of-the-box. Furthermore this challenge type cannot be used to validate %swildcard certificates with Let's Encrypt%s.") | format('<b>', '</b>', '<a href="https://letsencrypt.org/docs/challenge-types/#http-01-challenge" target="_blank">', '</a>') }}</li>
               <li>{{ lang._("%sTLS-ALPN-01:%s This works similar to the HTTP-01 challenge type and has the same requirements. It works if port 80 is unavailable. Other challenge types should be preferred. This challenge type cannot be used to validate %swildcard certificates with Let's Encrypt%s.") | format('<b>', '</b>', '<a href="https://letsencrypt.org/docs/challenge-types/#tls-alpn-01" target="_blank">', '</a>') }}</li>
+              <li>{{ lang._('%sDNS-PERSIST-01 (experimental):%s A persistent TXT record is added to the DNS zone once and reused for every renewal. It requires no DNS API, but the CA must support this challenge type.') | format('<b>', '</b>') }}</li>
+            </ul>
+            <p>{{ lang._('Using DNS-PERSIST-01 (experimental):') }}</p>
+            <ul>
+              <li>{{ lang._('Add a challenge type with DNS-PERSIST-01 and select it in the certificate.') }}</li>
+              <li>{{ lang._('Display the required TXT records with the command %sShow DNS-PERSIST-01 records%s on the %scertificates%s page.') | format('<b>', '</b>', '<a href="/ui/acmeclient/certificates">', '</a>') }}</li>
+              <li>{{ lang._('Add these TXT records to the DNS zone of your DNS provider.') }}</li>
+              <li>{{ lang._('Issue the certificate. Renewals reuse the same TXT records.') }}</li>
             </ul>
             <p>{{ lang._('When experiencing issues with a challenge type, try setting the log level to "debug". Please provide full logs when %sreporting issues%s for a challenge type. You should also consider to ask the Certificate Authority for support, if you choose to use a commercial CA.') | format('<a href="https://github.com/opnsense/plugins/issues">', '</a>') }}</p>
         </div>

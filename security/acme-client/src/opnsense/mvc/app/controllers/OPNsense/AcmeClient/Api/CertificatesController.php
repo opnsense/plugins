@@ -125,6 +125,7 @@ class CertificatesController extends ApiMutableModelControllerBase
             if ($node != null) {
                 $backend = new Backend();
                 $response = $backend->configdRun("acmeclient remove-key {$uuid}");
+                return array("response" => $response);
             }
         }
         return $result;
@@ -146,6 +147,29 @@ class CertificatesController extends ApiMutableModelControllerBase
                 if ($node != null) {
                     $backend = new Backend();
                     $response = $backend->configdRun("acmeclient revoke-cert {$uuid}");
+                    return array("response" => $response);
+                }
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * show the DNS-PERSIST-01 TXT records for the certificate by uuid
+     * @param $uuid item unique id
+     * @return array status
+     */
+    public function dnspersistAction($uuid)
+    {
+        $result = array("result" => "failed");
+        if ($this->request->isPost()) {
+            $mdlAcme = new AcmeClient();
+
+            if ($uuid != null) {
+                $node = $mdlAcme->getNodeByReference('certificates.certificate.' . $uuid);
+                if ($node != null) {
+                    $backend = new Backend();
+                    $response = $backend->configdpRun('acmeclient show-dns-persist-records', [$uuid]);
                     return array("response" => $response);
                 }
             }
@@ -187,6 +211,7 @@ class CertificatesController extends ApiMutableModelControllerBase
             if ($node != null) {
                 $backend = new Backend();
                 $response = $backend->configdRun("acmeclient import {$uuid}");
+                return array("response" => $response);
             }
         }
         return $result;

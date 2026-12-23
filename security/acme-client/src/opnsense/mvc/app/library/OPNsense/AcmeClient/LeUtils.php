@@ -111,10 +111,12 @@ class LeUtils
      * run arbitrary shell commands and log the result
      * @param $proc_cmd string the command that should be run
      * @param $proc_env array optional environment variables that should be used
+     * @param $proc_output string optional variable that receives the output on stdout
      * @return bool
      */
-    public static function run_shell_command($proc_cmd, $proc_env = array())
+    public static function run_shell_command($proc_cmd, $proc_env = array(), &$proc_output = null)
     {
+        $proc_output = '';
         $proc_desc = array(  // descriptor array for proc_open()
             0 => array("pipe", "r"), // stdin
             1 => array("pipe", "w"), // stdout
@@ -133,6 +135,8 @@ class LeUtils
             while (!feof($proc_pipes[1]) || !feof($proc_pipes[2])) {
                 $stdout = fread($proc_pipes[1], 1024);
                 $stderr = fread($proc_pipes[2], 1024);
+                // Collect stdout for callers that request it.
+                $proc_output .= $stdout;
                 usleep(50000);
             }
             fclose($proc_pipes[1]);

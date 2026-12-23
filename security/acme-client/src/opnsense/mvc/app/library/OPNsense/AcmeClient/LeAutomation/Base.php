@@ -120,6 +120,11 @@ abstract class Base extends \OPNsense\AcmeClient\LeCommon
     {
         LeUtils::log('running automation (acme.sh): ' . $this->config->name);
 
+        // Remove values recorded by acme.sh for the environment variables of this run.
+        $this->clearRecordedConfigKeys(
+            array_merge(array(self::ACME_HOME_DIR . '/account.conf'), $this->getDomainConfFiles())
+        );
+
         // Preparation to run acme client
         $proc_env = $this->acme_env; // add env variables
         $proc_env['PATH'] = $this::ACME_ENV_PATH;

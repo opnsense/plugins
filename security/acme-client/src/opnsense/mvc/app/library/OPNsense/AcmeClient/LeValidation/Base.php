@@ -91,6 +91,9 @@ abstract class Base extends \OPNsense\AcmeClient\LeCommon
                     $this->acme_args[] = LeUtils::execSafe('--dnssleep %s', (string)$this->config->dns_sleep);
                 }
                 break;
+            case 'dnspersist01':
+                $this->acme_args[] = '--dns-persist';
+                break;
             case 'http01':
                 $this->acme_args[] = '--webroot ' . self::ACME_WEBROOT;
                 break;
@@ -149,40 +152,43 @@ abstract class Base extends \OPNsense\AcmeClient\LeCommon
 
         LeUtils::log('using challenge type: ' . (string)$this->config->name);
 
-        // Add configuration that is specific to this validation method
-        $this->prepare();
-
-        // Issue or renew
-        $acme_action = $renew == true ? 'renew' : 'issue';
-
-        // Handle ECC certs
-        if ($this->cert_ecc) {
-            if ($renew == true) {
-                // If it's a renew then pass --ecc to acme client to locate the correct cert directory
-                $this->acme_args[] = '--ecc';
-            }
-        }
-
-        // Use individual account config for each CA
-        $account_conf_dir = self::ACME_BASE_ACCOUNT_DIR . '/' . $this->account_id . '_' . $this->ca_compat;
-        $account_conf_file = $account_conf_dir . '/account.conf';
-
-        // Preparation to run acme client
-        $proc_env = $this->acme_env; // add env variables
-        $proc_env['PATH'] = $this::ACME_ENV_PATH;
-
-        // Prepare acme.sh command
-        // NOTE: We "export" certificates to our own directory, so we don't have to deal
-        // with domain names in filesystem, but instead can use the ID of our certObj, which
-        // will never change.
-        $acmecmd = self::ACME_CMD
-          . ' '
-          . "--{$acme_action} "
-          . implode(' ', $this->acme_args) . ' '
-          . LeUtils::execSafe('--accountconf %s', $account_conf_file);
-        LeUtils::log_debug('running acme.sh command: ' . (string)$acmecmd);
-
         try {
+            // Add configuration that is specific to this validation method
+            $this->prepare();
+
+            // Issue or renew
+            $acme_action = $renew == true ? 'renew' : 'issue';
+
+            // Handle ECC certs
+            if ($this->cert_ecc) {
+                if ($renew == true) {
+                    // If it's a renew then pass --ecc to acme client to locate the correct cert directory
+                    $this->acme_args[] = '--ecc';
+                }
+            }
+
+            // Use individual account config for each CA
+            $account_conf_dir = self::ACME_BASE_ACCOUNT_DIR . '/' . $this->account_id . '_' . $this->ca_compat;
+            $account_conf_file = $account_conf_dir . '/account.conf';
+
+            // Remove values recorded by acme.sh for the environment variables of this run.
+            $this->clearRecordedConfigKeys(array_merge(array($account_conf_file), $this->getDomainConfFiles()));
+
+            // Preparation to run acme client
+            $proc_env = $this->acme_env; // add env variables
+            $proc_env['PATH'] = $this::ACME_ENV_PATH;
+
+            // Prepare acme.sh command
+            // NOTE: We "export" certificates to our own directory, so we don't have to deal
+            // with domain names in filesystem, but instead can use the ID of our certObj, which
+            // will never change.
+            $acmecmd = self::ACME_CMD
+              . ' '
+              . "--{$acme_action} "
+              . implode(' ', $this->acme_args) . ' '
+              . LeUtils::execSafe('--accountconf %s', $account_conf_file);
+            LeUtils::log_debug('running acme.sh command: ' . (string)$acmecmd);
+
             // Run acme.sh command
             $result = LeUtils::run_shell_command($acmecmd, $proc_env);
         } finally {

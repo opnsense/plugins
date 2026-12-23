@@ -266,51 +266,21 @@ class LeCertificate extends LeCommon
             return false;
         }
 
-        // Reload to get most recent config
-        Config::getInstance()->forceReload();
-        $this->loadConfig(self::CONFIG_PATH, $this->uuid);
-
         // Check if certificate files can be found
         clearstatcache(); // don't let the cache fool us
         foreach (array($this->cert_file, $this->cert_key_file, $this->cert_chain_file, $this->cert_fullchain_file) as $file) {
             if (!is_file($file)) {
                 LeUtils::log_error("unable to import certificate " . $this->config->name . ", file not found: {$file}");
-                Config::getInstance()->unlock();
                 return false;
             }
         }
-
-        /**
-         * Step 1: import CA
-         */
 
         // Read contents from CA file
         $ca_content = @file_get_contents($this->cert_chain_file);
         if ($ca_content == false) {
             LeUtils::log_error('unable to read CA certificate content from file');
-            Config::getInstance()->unlock();
             return false;
         }
-
-        // Store each CA certificate of the chain as a separate CA item
-        $caModel = new Ca();
-        $ca = array();
-        $ca['refid'] = self::importCaChain($caModel, $ca_content);
-        if ($ca['refid'] === false) {
-            LeUtils::log_error('unable to import CA certificate chain for ' . (string)$this->config->name);
-            Config::getInstance()->unlock();
-            return false;
-        }
-
-        // Serialize to config and save
-        // Skip validation because the current in-memory model may not
-        // know about the CA items that were just created and linked.
-        $caModel->serializeToConfig(false, true);
-        Config::getInstance()->save();
-
-        /**
-         * Step 2: import certificate
-         */
 
         // Read contents from certificate file
         $cert_content = @file_get_contents($this->cert_file);
@@ -321,7 +291,6 @@ class LeCertificate extends LeCommon
             $cert_issuer  = implode(",", $cert_details['issuer']);
         } else {
             LeUtils::log_error('unable to read certificate content from file');
-            Config::getInstance()->unlock();
             $this->setStatus(500);
             return false;
         }
@@ -330,79 +299,107 @@ class LeCertificate extends LeCommon
         $key_content = @file_get_contents($this->cert_key_file);
         if ($key_content == false) {
             LeUtils::log_error('unable to read private key from file: ' . $this->cert_key_file);
-            Config::getInstance()->unlock();
             $this->setStatus(500);
             return false;
         }
 
-        // Prepare certificate
-        $certModel = new Cert();
-        $cert = array();
-        $cert['refid'] = uniqid();
-        $cert['caref'] = (string)$ca['refid'];
-        $cert['descr'] = (string)$this->config->name . self::ACME_TRUST_DESCR_SUFFIX;
-        $import_log_message = 'imported';
-        $cert_found = false;
+        // Lock the config, which also reloads it, and rebuild the models from it.
+        Config::getInstance()->lock();
+        try {
+            if (!$this->loadConfig(self::CONFIG_PATH, $this->uuid)) {
+                return false;
+            }
 
-        // Check if cert was previously imported.
-        // Otherwise just import as new cert.
-        if (!empty((string)$this->config->certRefId)) {
-            // Check if the previously imported certificate can still be found
-            foreach ($certModel->cert->iterateItems() as $cfgCert) {
-                // Check if IDs match
-                if ((string)$this->config->certRefId == (string)$cfgCert->refid) {
-                    // Use old refid instead of generating a new one
-                    $cert['refid'] = (string)$cfgCert->refid;
-                    $import_log_message = 'updated';
-                    $cert_found = true;
-                    break;
+            /**
+             * Step 1: import CA
+             */
+
+            // Store each CA certificate of the chain as a separate CA item
+            $caModel = new Ca();
+            $ca = array();
+            $ca['refid'] = self::importCaChain($caModel, $ca_content);
+            if ($ca['refid'] === false) {
+                LeUtils::log_error('unable to import CA certificate chain for ' . (string)$this->config->name);
+                return false;
+            }
+
+            // Serialize to config, the certificate model below is built from it.
+            // Skip validation because the current in-memory model may not
+            // know about the CA items that were just created and linked.
+            $caModel->serializeToConfig(false, true);
+
+            /**
+             * Step 2: import certificate
+             */
+
+            // Prepare certificate
+            $certModel = new Cert();
+            $cert = array();
+            $cert['refid'] = uniqid();
+            $cert['caref'] = (string)$ca['refid'];
+            $cert['descr'] = (string)$this->config->name . self::ACME_TRUST_DESCR_SUFFIX;
+            $import_log_message = 'imported';
+            $cert_found = false;
+
+            // Check if cert was previously imported.
+            // Otherwise just import as new cert.
+            if (!empty((string)$this->config->certRefId)) {
+                // Check if the previously imported certificate can still be found
+                foreach ($certModel->cert->iterateItems() as $cfgCert) {
+                    // Check if IDs match
+                    if ((string)$this->config->certRefId == (string)$cfgCert->refid) {
+                        // Use old refid instead of generating a new one
+                        $cert['refid'] = (string)$cfgCert->refid;
+                        $import_log_message = 'updated';
+                        $cert_found = true;
+                        break;
+                    }
                 }
             }
-        }
 
-        // Check if cert was found in config
-        if ($cert_found == true) {
-            // Update existing cert
-            foreach ($certModel->cert->iterateItems() as $cfgCert) {
-                if ((string)$cfgCert->refid == $cert['refid']) {
-                    $cfgCert->descr = $cert['descr'];
-                    $cfgCert->crt = base64_encode($cert_content);
-                    $cfgCert->prv = base64_encode($key_content);
-                    // Update CA ref, because it may be signed by a different CA.
-                    $cfgCert->caref = $cert['caref'];
-                    break;
+            // Check if cert was found in config
+            if ($cert_found == true) {
+                // Update existing cert
+                foreach ($certModel->cert->iterateItems() as $cfgCert) {
+                    if ((string)$cfgCert->refid == $cert['refid']) {
+                        $cfgCert->descr = $cert['descr'];
+                        $cfgCert->crt = base64_encode($cert_content);
+                        $cfgCert->prv = base64_encode($key_content);
+                        // Update CA ref, because it may be signed by a different CA.
+                        $cfgCert->caref = $cert['caref'];
+                        break;
+                    }
                 }
+            } else {
+                // Create new cert
+                $newcert = $certModel->cert->Add();
+                foreach (array_keys($cert) as $certcfg) {
+                    $newcert->$certcfg = (string)$cert[$certcfg];
+                }
+                $newcert->crt = base64_encode($cert_content);
+                $newcert->prv = base64_encode($key_content);
             }
-        } else {
-            // Create new cert
-            $newcert = $certModel->cert->Add();
-            foreach (array_keys($cert) as $certcfg) {
-                $newcert->$certcfg = (string)$cert[$certcfg];
-            }
-            $newcert->crt = base64_encode($cert_content);
-            $newcert->prv = base64_encode($key_content);
+            LeUtils::log("{$import_log_message} ACME X.509 certificate: {$this->config->name} ({$cert['refid']})");
+
+            // Serialize to config
+            // Skip validation because the current in-memory model may not
+            // know about the CA item that was just created.
+            $certModel->serializeToConfig(false, true);
+
+            /**
+             * Step 3: update configuration
+             */
+
+            // Update Acme cert config
+            $this->config->certRefId = $cert['refid'];
+            $this->config->lastUpdate = time();
+
+            // Serialize to config and save CA, certificate and Acme cert config together
+            $this->model->serializeToConfig();
+            Config::getInstance()->save();
+        } finally {
+            Config::getInstance()->unlock();
         }
-        LeUtils::log("{$import_log_message} ACME X.509 certificate: {$this->config->name} ({$cert['refid']})");
-
-        // Serialize to config and save
-        // Skip validation because the current in-memory model may not
-        // know about the CA item that was just created.
-        $certModel->serializeToConfig(false, true);
-        Config::getInstance()->save();
-
-        /**
-         * Step 3: update configuration
-         */
-
-        // Update Acme cert config
-        $this->config->certRefId = $cert['refid'];
-        $this->config->lastUpdate = time();
-
-        // Serialize to config and save
-        $this->model->serializeToConfig();
-        Config::getInstance()->save();
-        Config::getInstance()->forceReload();
-        $this->loadConfig(self::CONFIG_PATH, $this->uuid);
 
         return true;
     }
@@ -683,6 +680,58 @@ class LeCertificate extends LeCommon
         // Reset cert status
         $this->setStatus(250);
         return true;
+    }
+
+    /**
+     * print the TXT records for DNS-PERSIST-01 validation of all certificate names
+     * @return bool
+     */
+    public function showDnsPersistRecords()
+    {
+        // acme.sh puts the URL of the registered account into the TXT records.
+        if (!($this->setAccount())) {
+            return false;
+        }
+
+        // Collect account information
+        $account_conf_dir = self::ACME_BASE_ACCOUNT_DIR . '/' . $this->account_id . '_' . $this->ca_compat;
+        $account_conf_file = $account_conf_dir . '/account.conf';
+
+        // Preparation to run acme client
+        $proc_env = $this->acme_env; // add env variables
+        $proc_env['PATH'] = $this::ACME_ENV_PATH;
+        // Print the acme.sh output without timestamps.
+        $proc_env['NO_TIMESTAMP'] = '1';
+
+        // acme.sh prints the TXT records for one domain per run.
+        $names = array((string)$this->config->name);
+        if (!empty((string)$this->config->altNames)) {
+            $names = array_merge($names, explode(',', (string)$this->config->altNames));
+        }
+
+        $success = true;
+        foreach ($names as $name) {
+            // Prepare acme.sh command to print the TXT records
+            $acmecmd = self::ACME_CMD . ' '
+              . '--make-dns-persist-value '
+              . implode(' ', $this->acme_args) . ' '
+              . LeUtils::execSafe('--domain %s', $name) . ' '
+              . LeUtils::execSafe('--accountconf %s', $account_conf_file);
+            LeUtils::log_debug('running acme.sh command: ' . (string)$acmecmd);
+
+            // Run acme.sh command and pass its output to the caller
+            $output = '';
+            $result = LeUtils::run_shell_command($acmecmd, $proc_env, $output);
+            echo $output;
+
+            // Check exit code
+            if ($result) {
+                LeUtils::log_error("failed to show DNS-PERSIST-01 records for {$name}");
+                $success = false;
+            }
+        }
+
+        return $success;
     }
 
     /**

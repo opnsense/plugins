@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Copyright (C) 2020-2024 Frank Wall
+ * Copyright (C) 2020-2026 Frank Wall
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -28,6 +28,7 @@
 
 namespace OPNsense\AcmeClient\LeValidation;
 
+use OPNsense\AcmeClient\LeUtils;
 use OPNsense\AcmeClient\LeValidationInterface;
 use OPNsense\Core\Config;
 
@@ -41,12 +42,41 @@ class DnsNsupdate extends Base implements LeValidationInterface
     {
         $configdir = (string)sprintf(self::ACME_CONFIG_DIR, $this->cert_id);
         $secret_key_filename = "{$configdir}secret.key";
-        $secret_key_data = (string)$this->config->dns_nsupdate_key . "\n";
-        file_put_contents($secret_key_filename, $secret_key_data);
+        $zone = (string)$this->config->dns_nsupdate_zone;
+
+        if ((string)$this->config->dns_nsupdate_keytype == 'legacy') {
+            $secret_key_data = (string)$this->config->dns_nsupdate_key . "\n";
+            file_put_contents($secret_key_filename, $secret_key_data);
+        } else {
+            $key_name = (string)$this->config->dns_nsupdate_keyname;
+            $key_algo = (string)$this->config->dns_nsupdate_keyalgo;
+            $key_secret = (string)$this->config->dns_nsupdate_keysecret;
+
+            if (!empty($key_name) && !empty($key_algo) && !empty($key_secret)) {
+                // Write the TSIG key as named.conf key statement for "nsupdate -k".
+                $secret_key_data = "key \"{$key_name}\" {\n"
+                  . "\talgorithm {$key_algo};\n"
+                  . "\tsecret \"{$key_secret}\";\n"
+                  . "};\n";
+                file_put_contents($secret_key_filename, $secret_key_data);
+                chmod($secret_key_filename, 0600);
+            } else {
+                // nsupdate sends unsigned updates without a key file.
+                $secret_key_filename = '';
+                if (!empty($key_name) || !empty($key_secret)) {
+                    LeUtils::log_error(
+                        'TSIG key for nsupdate is incomplete, key name, algorithm and secret are required'
+                    );
+                }
+            }
+
+            // Remove a trailing dot from the zone, acme.sh appends one.
+            $zone = rtrim($zone, '.');
+        }
 
         // Add env variables
         $this->acme_env['NSUPDATE_KEY'] = $secret_key_filename;
         $this->acme_env['NSUPDATE_SERVER'] = (string)$this->config->dns_nsupdate_server;
-        $this->acme_env['NSUPDATE_ZONE'] = (string)$this->config->dns_nsupdate_zone;
+        $this->acme_env['NSUPDATE_ZONE'] = $zone;
     }
 }
