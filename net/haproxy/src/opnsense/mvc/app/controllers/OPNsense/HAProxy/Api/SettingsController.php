@@ -296,6 +296,31 @@ class SettingsController extends ApiMutableModelControllerBase
         return $this->searchBase('errorfiles.errorfile', array('name', 'description'), 'name');
     }
 
+    public function getCertoptionAction($uuid = null)
+    {
+        return $this->getBase('certoption', 'certoptions.certoption', $uuid);
+    }
+
+    public function setCertoptionAction($uuid)
+    {
+        return $this->setBase('certoption', 'certoptions.certoption', $uuid);
+    }
+
+    public function addCertoptionAction()
+    {
+        return $this->addBase('certoption', 'certoptions.certoption');
+    }
+
+    public function delCertoptionAction($uuid)
+    {
+        return $this->delBase('certoptions.certoption', $uuid);
+    }
+
+    public function searchCertoptionsAction()
+    {
+        return $this->searchBase('certoptions.certoption', array('name', 'description', 'clientAuthVerify'), 'name');
+    }
+
     public function getMapfileAction($uuid = null)
     {
         return $this->getBase('mapfile', 'mapfiles.mapfile', $uuid);
