@@ -1,2 +1,3 @@
 telegraf:/etc/rc.conf.d/telegraf
 telegraf.conf:/usr/local/etc/telegraf.conf
+sudo_rules:/usr/local/etc/sudoers.d/opnsense_telegraf
