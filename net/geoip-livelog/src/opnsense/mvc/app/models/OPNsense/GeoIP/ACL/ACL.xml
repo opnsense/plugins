@@ -1,0 +1,16 @@
+<acl>
+    <page-diagnostics-logs-firewall-dynamic>
+        <name>Diagnostics: Logs: Firewall: Live View</name>
+        <patterns>
+            <pattern>ui/diagnostics/firewall/rule_lookup*</pattern>
+            <pattern>ui/diagnostics/firewall/log*</pattern>
+            <pattern>api/diagnostics/firewall/stream_log</pattern>
+            <pattern>api/diagnostics/firewall/log*</pattern>
+            <pattern>api/diagnostics/interface/get_interface_names</pattern>
+            <pattern>api/diagnostics/dns/reverse_lookup*</pattern>
+            <pattern>api/diagnostics/lvtemplate/*</pattern>
+            <pattern>ui/geoip/livelog*</pattern>
+            <pattern>api/geoip/livelog/*</pattern>
+        </patterns>
+    </page-diagnostics-logs-firewall-dynamic>
+</acl>

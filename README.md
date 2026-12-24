@@ -56,6 +56,7 @@ net/firewall-legacy -- Firewall rules legacy support
 net/freeradius -- RADIUS Authentication, Authorization and Accounting Server
 net/frr -- The FRRouting Protocol Suite
 net/ftp-proxy -- Control ftp-proxy processes
+net/geoip-livelog -- Show GeoIP country information in the firewall live log
 net/google-cloud-sdk -- Google Cloud SDK
 net/haproxy -- Reliable, high performance TCP/HTTP load balancer
 net/igmp-proxy -- IGMP-Proxy Service (not maintained)
