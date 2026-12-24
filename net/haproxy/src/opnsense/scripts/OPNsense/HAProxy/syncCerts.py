@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Sync ssl certificates from a yaml file into haproxy memory
 import os
+import re
 import sys
 import argparse
 import yaml
@@ -541,6 +542,18 @@ class Cert(SyncWithTarget):
     def _glue(self, components):
         return "".join("/{0:s}={1:s}".format(name.decode(), value.decode()) for name, value in components)
 
+    def _get_local_chain_end(self):
+        """ Subject and issuer of the last chain cert, in the form returned by showSslCert """
+        certs = re.findall(r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----", self.pem, re.S)
+        if len(certs) < 2:
+            return None, None
+        last = OpenSSL.crypto.load_certificate(OpenSSL.crypto.FILETYPE_PEM, certs[-1])
+        # haproxy-cli cuts values at the first colon
+        return tuple(
+            self._glue(name.get_components()).split(":")[0].strip()
+            for name in (last.get_subject(), last.get_issuer())
+        )
+
     def _get_local_state(self):
         cert_obj = self._get_cert_data()
         serial = cert_obj.get_serial_number()
@@ -550,10 +563,14 @@ class Cert(SyncWithTarget):
             padding = len(serial_hex) + 1
             serial_hex = f"%.{padding}X" % serial
 
+        chain_subject, chain_issuer = self._get_local_chain_end()
+
         return {
             "Serial": serial_hex,
             "Subject": self._glue(cert_obj.get_subject().get_components()),
-            "Issuer": self._glue(cert_obj.get_issuer().get_components())
+            "Issuer": self._glue(cert_obj.get_issuer().get_components()),
+            "Chain Subject": chain_subject,
+            "Chain Issuer": chain_issuer,
         }
 
     def _get_remote_state(self, command_class, **command_args):
@@ -569,6 +586,8 @@ class Cert(SyncWithTarget):
             "Serial": cert_data.get('Serial', None),
             "Subject": cert_data.get('Subject', None),
             "Issuer": cert_data.get('Issuer', None),
+            "Chain Subject": cert_data.get('Chain Subject', None),
+            "Chain Issuer": cert_data.get('Chain Issuer', None),
         }
 
     def _calc_diff(self):
@@ -698,8 +717,10 @@ def get_crt_lists_from_config(configfile):
         for cert_id, cert_data in frontend['certs'].items():
             crt = base64_decode(cert_data['crt'])
             key = base64_decode(cert_data['key'])
-            ca = base64_decode(cert_data['ca'])
-            full_cert = crt + key + ca
+            ca = cert_data['ca'] or []
+            ca = [base64_decode(item) for item in ([ca] if isinstance(ca, str) else ca)]
+            parts = [part.replace("\r", "").strip() for part in [crt, key] + ca]
+            full_cert = "".join(part + "\n" for part in parts if part)
 
             if cert_data['default']:
                 default_cert = cert_data['path']

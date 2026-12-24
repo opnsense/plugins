@@ -6,24 +6,18 @@
 {# ################## #}
 {# ##### Macros ##### #}
 {# ################## #}
-{%  macro getCA(refId) -%}
-{%    set result = '{}' %}
-{%    for data in helpers.toList('ca') if data.refid == refId %}
-{{      data.crt -}}
-{%    else %}
-{{     "{}" }}
-{%    endfor %}
+{%  macro getCAChain(refId, seen=[]) -%}
+{%-   if refId and refId not in seen -%}
+{%-     for data in helpers.toList('ca') if data.refid == refId -%}
+{{        data.crt }}, {{ getCAChain(data.caref, seen + [refId]) -}}
+{%-     endfor -%}
+{%-   endif -%}
 {%- endmacro %}
 {%  macro getCert(refId, indent=4) -%}
 {%    for data in helpers.toList('cert') if data.refid == refId %}
-{%      if data.caref %}
-{%        do data.update({'ca': getCA(data.caref)}) %}
-{%      else %}
-{%        do data.update({'ca': {} }) %}
-{%      endif %}
 crt: {{ data.crt }}
 key: {{ data.prv }}
-ca: {{ data.ca }}
+ca: [{{ getCAChain(data.caref) }}]
 {%    endfor %}
 {%- endmacro %}
 {# ################## #}
