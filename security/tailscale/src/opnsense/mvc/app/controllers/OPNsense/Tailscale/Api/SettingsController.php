@@ -29,7 +29,6 @@
 namespace OPNsense\Tailscale\Api;
 
 use OPNsense\Base\ApiMutableModelControllerBase;
-use OPNsense\Core\Backend;
 
 class SettingsController extends ApiMutableModelControllerBase
 {
@@ -57,21 +56,5 @@ class SettingsController extends ApiMutableModelControllerBase
     public function delSubnetAction($uuid)
     {
         return $this->delBase("subnets.subnet4", $uuid);
-    }
-
-    public function reloadAction()
-    {
-        $mdl = $this->getModel();
-        $enabled = $mdl->enabled->__toString() === '1';
-        $response = $this->toggleTailScaleService($enabled);
-        return ['result ' => $response];
-    }
-
-    private function toggleTailscaleService($enabled)
-    {
-        $backend = new Backend();
-        $backend->configdRun('template reload OPNsense/Tailscale');
-        $action = $enabled ? 'start' : 'stop';
-        return trim($backend->configdRun('tailscale ' . $action));
     }
 }
