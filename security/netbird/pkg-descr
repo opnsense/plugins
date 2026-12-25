@@ -19,15 +19,21 @@ other peers.
 Plugin Changelog
 ================
 
+1.5
+
+* Added CARP dependency (HA failover) support (contributed by Konstantinos Spartalis)
+* Added persistent wt0 TUN device support (netbird_tun_persist and boot-time device preparation) (contributed by Konstantinos Spartalis)
+* Added XMLRPC HA synchronization for NetBird settings (contributed by Konstantinos Spartalis)
+
 1.4
 
-* Added post-quantum ML-KEM support alongside deprecated Rosenpass options
-* Revamped status page and dropped unused Status model
-* Added dashboard widget
-* Hardened setup key handling and cleared legacy stored keys on upgrade
-* Fixed external IP mapping (NATExternalIPs) and hardened atomic config sync
-* Added MTU, interface blacklist, force relay, network monitor, disable auto-connect, and SSH options
-* Refined ACL patterns for log access and reordered menu
+* Added post-quantum ML-KEM support alongside deprecated Rosenpass options (contributed by Konstantinos Spartalis)
+* Revamped status page and dropped unused Status model (contributed by Konstantinos Spartalis)
+* Added dashboard widget (contributed by Konstantinos Spartalis)
+* Hardened setup key handling and cleared legacy stored keys on upgrade (contributed by Konstantinos Spartalis)
+* Fixed external IP mapping (NATExternalIPs) and hardened atomic config sync (contributed by Konstantinos Spartalis)
+* Added MTU, interface blacklist, force relay, network monitor, disable auto-connect, and SSH options (contributed by Konstantinos Spartalis)
+* Refined ACL patterns for log access and reordered menu (contributed by Konstantinos Spartalis)
 * Added disconnect confirmation banner (BxnnyG)
 * Added option to move NetBird network without losing access (BxnnyG)
 

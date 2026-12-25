@@ -10,6 +10,12 @@
         <help>Enable NetBird.</help>
     </field>
     <field>
+        <id>settings.general.carpDependOn</id>
+        <label>Depend on (CARP)</label>
+        <type>dropdown</type>
+        <help>Only run NetBird while this firewall is MASTER for the selected CARP virtual IP. Leave empty on a single firewall. Register each HA node with NetBird before enabling CARP dependency (or while it is MASTER). When synchronizing NetBird settings via HA XMLRPC, synchronize Virtual IPs as well.</help>
+    </field>
+    <field>
         <id>settings.general.wireguardPort</id>
         <label>WireGuard Port</label>
         <type>text</type>

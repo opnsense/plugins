@@ -1,5 +1,14 @@
 {% if helpers.exists('OPNsense.netbird.settings.general.enable') and OPNsense.netbird.settings.general.enable == '1' %}
 netbird_enable="YES"
+netbird_tun_persist="YES"
+{%   if not helpers.empty('OPNsense.netbird.settings.general.carpDependOn') %}
+{%     set vip = helpers.getUUID(OPNsense.netbird.settings.general.carpDependOn) %}
+{%     if vip and vip.mode|default('') == 'carp' and vip.vhid|default('') and vip.interface|default('') %}
+netbird_carp_vhid="{{ vip.vhid }}@{{ helpers.physical_interface(vip.interface) }}"
+{%     else %}
+netbird_carp_vhid="0@invalid"
+{%     endif %}
+{%   endif %}
 netbird_setup="/usr/local/sbin/pluginctl -c netbird_sync_config"
 netbird_logfile="syslog"
 netbird_loglevel="{{ helpers.getNodeByTag('OPNsense.netbird.settings.syslog.logLevel')|default('info', true) }}"

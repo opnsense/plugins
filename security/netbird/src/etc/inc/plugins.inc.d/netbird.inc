@@ -36,18 +36,57 @@ function netbird_enabled()
 
 function netbird_devices()
 {
+    $names = [];
+    if (netbird_enabled()) {
+        $names['wt0'] = [
+            'descr' => 'wt0 (NetBird)',
+            'ifdescr' => 'NetBird',
+            'name' => 'wt0',
+        ];
+    }
+
     return [[
+        'function' => 'netbird_prepare',
+        'typedescr' => gettext('NetBird'),
+        'type' => 'netbird',
         'pattern' => '^wt0$',
         'configurable' => false,
         'spoofmac' => false,
         'volatile' => true,
+        'names' => $names,
+    ]];
+}
+
+function netbird_prepare($device)
+{
+    if ($device === 'wt0' && netbird_enabled()) {
+        if (
+            !does_interface_exist($device) &&
+            mwexecf('/sbin/ifconfig tun create name %s', [$device]) !== 0 &&
+            !does_interface_exist($device)
+        ) {
+            return null;
+        }
+        return $device;
+    }
+
+    return null;
+}
+
+function netbird_xmlrpc_sync()
+{
+    return [[
+        'description' => gettext('NetBird'),
+        'id' => 'netbird',
+        'section' => 'OPNsense.netbird.settings',
+        'services' => ['netbird'],
     ]];
 }
 
 function netbird_services()
 {
     $services = [];
-    if (!netbird_enabled()) {
+    if (!netbird_enabled() && !isvalidpid('/var/run/netbird.pid')) {
         return $services;
     }
 
