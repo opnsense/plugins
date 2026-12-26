@@ -319,7 +319,7 @@ include("head.inc");
                       <td>
                         <input name="stun_host" type="text" value="<?= $pconfig['stun_host'] ?? '' ?>" />
                         <div class="hidden" data-for="help_for_stun_host">
-                          <?= gettext('Allow use of unrestricted endpoint-independent (1:1) CGNATs and detect the public IPv4 using e.g. "stun.3cx.com" or "stun.counterpath.com".') ?>
+                          <?= gettext('Allow use of unrestricted endpoint-independent (1:1) CGNATs and detect the public IPv4 using e.g. "stun.3cx.com" or "stun.nextcloud.com". The service will not start unless the server responds and supports RFC 5780.') ?>
                         </div>
                       </td>
                     </tr>
