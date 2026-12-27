@@ -14,6 +14,7 @@ Plugin Changelog
 * Improve ACL entry validation to remove unnecessary spaces; re-add report system uptime UI option, got fixed
 * Add daemon patches to improve logging and CGNAT use, and backport fix to display IPv4 addresses in Active Maps
 * Update daemon to 2.3.11, plus backports, to fix multiple issues, including security-related ones
+* The updated daemon does not start if a STUN server is set that lacks RFC 5780 support, so check an existing setting
 * Various daemon fixes (IPv6 renew/delete, accumulating IPv4 UDP NAT rules…) contributed by 23atomist and tritsystem
 
 (1.8-1.10 contributed by Self-Hosting-Group)
