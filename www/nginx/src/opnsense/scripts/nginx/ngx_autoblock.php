@@ -80,6 +80,18 @@ function modify_blocklist($tablename, array $allIps, $operation = "add"): void
     }
 }
 
+// Returns the notation pfctl uses, e.g. "2001:db8::/64" for "2001:db8:0:0:0:0:0:0/64"
+function normalize_ip($ip): string
+{
+    $parts = explode('/', strtolower(trim($ip)), 2);
+    $packed = @inet_pton($parts[0]);
+    if ($packed !== false) {
+        $parts[0] = inet_ntop($packed);
+    }
+
+    return implode('/', $parts);
+}
+
 function read_all_from_blocklist($tablename)
 {
     $tablename = escapeshellarg($tablename);
@@ -93,7 +105,7 @@ function read_all_from_blocklist($tablename)
     if (is_resource($process)) {
         $ips = [];
         while ($ip = fgets($pipes[1], 96)) {
-            $ips[] = strtolower(trim($ip));
+            $ips[] = normalize_ip($ip);
         }
 
         fclose($pipes[1]);
@@ -325,6 +337,8 @@ echo '{"status":"saved"}';
 
 // Updating PF table with banned IPs
 (function () use ($banned_ips) {
+    // Same notation as in the table, otherwise IPv6 networks would be added and then removed again
+    $banned_ips = array_map('normalize_ip', $banned_ips);
     $ips_to_add = $banned_ips;
     $ips_to_remove = [];
 
