@@ -6,6 +6,12 @@ WWW: https://github.com/coturn/coturn
 Plugin Changelog
 ================
 
+1.5
+
+Changed:
+* enable DTLS explicitly if TLS is enabled (required since Coturn 4.17)
+* remove obsolete option "no-dtls" from config
+
 1.4
 
 Changed:
