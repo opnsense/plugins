@@ -31,7 +31,7 @@ POSSIBILITY OF SUCH DAMAGE.
 
     $(document).ready(function() {
 
-        var zerotierSettings = {'settings': '/api/zerotier/settings/get'};
+        var zerotierSettings = {'frm_settings': '/api/zerotier/settings/get'};
 
         mapDataToFormUI(zerotierSettings).done(function(data) {
             formatTokenizersUI();
@@ -56,13 +56,13 @@ POSSIBILITY OF SUCH DAMAGE.
         });
 
         $("#btn_save_settings").click(function() {
-            $("#settings_progress").addClass("fa fa-spinner fa-pulse");
-            saveFormToEndpoint(url="/api/zerotier/settings/set", formid="settings", callback_ok=function(data, status) {
+            $("#frm_settings_progress").addClass("fa fa-spinner fa-pulse");
+            saveFormToEndpoint(url="/api/zerotier/settings/set", formid="frm_settings", callback_ok=function(data, status) {
                 ajaxGet(url="/api/zerotier/settings/status", sendData={}, callback=function(data, status) {
                     updateServiceStatusUI(data['result']);
                     toggleNetworksTab(data['result']);
                 });
-                $("#settings_progress").removeClass("fa fa-spinner fa-pulse");
+                $("#frm_settings_progress").removeClass("fa fa-spinner fa-pulse");
             });
         });
 
@@ -91,7 +91,7 @@ POSSIBILITY OF SUCH DAMAGE.
 <div class="tab-content content-box tab-content">
     <div id="settings" class="tab-pane fade in active">
         <div class="content-box">
-            {{ partial("layout_partials/base_form", ['fields': settingsForm, 'id': 'settings', 'apply_btn_id': 'btn_save_settings']) }}
+            {{ partial("layout_partials/base_form", ['fields': settingsForm, 'id': 'frm_settings', 'apply_btn_id': 'btn_save_settings']) }}
         </div>
     </div>
     <div id="networks" class="tab-pane fade in">
