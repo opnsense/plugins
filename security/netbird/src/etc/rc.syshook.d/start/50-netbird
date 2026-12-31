@@ -1,0 +1,38 @@
+#!/bin/sh
+
+# Ensure the NetBird daemon is running after boot.
+#
+# The plugin renders /etc/rc.conf.d/netbird (configd template
+# OPNsense/Netbird/netbird) and relies on the rc(8) boot sequence to start
+# /usr/local/etc/rc.d/netbird when netbird_enable is set. That chain breaks
+# when the rc.d script is replaced: "netbird service install" and
+# "netbird service reconfigure" - which the netbird binary itself suggests
+# whenever the daemon is not running - regenerate /usr/local/etc/rc.d/netbird
+# without an rcvar line, so the boot sequence treats the service as disabled
+# and never starts it, no matter what /etc/rc.conf.d/netbird says. "netbird
+# service uninstall" removes the script entirely.
+#
+# This syshook runs after the regular rc(8) startup (the "50-" prefix is the
+# convention for plugin hooks) and repairs the situation:
+#
+# - sync /var/db/netbird/config.json with the plugin settings, which is what
+#   the netbird_setup variable in /etc/rc.conf.d/netbird was meant to do; the
+#   rc.d script does not consume that variable
+# - start the daemon if it is not running; "onestart" is used because it
+#   ignores the enable flag and therefore works with both the packaged and
+#   the daemon-generated rc.d script
+
+# only act when the plugin is enabled
+if ! grep -q '^netbird_enable="[Yy][Ee][Ss]"' /etc/rc.conf.d/netbird 2>/dev/null; then
+	exit 0
+fi
+
+# keep the daemon configuration in sync with the plugin settings
+/usr/local/sbin/pluginctl -q -c netbird_sync_config >/dev/null 2>&1
+
+# start the daemon when it is not running
+if ! /usr/sbin/service netbird status >/dev/null 2>&1; then
+	/usr/sbin/service netbird onestart >/dev/null 2>&1
+fi
+
+exit 0

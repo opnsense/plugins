@@ -21,6 +21,10 @@ Plugin Changelog
 
 1.4
 
+* Fixed the service not starting automatically at boot when /usr/local/etc/rc.d/netbird
+  was replaced by "netbird service install" or "netbird service reconfigure" (the
+  generated script has no rcvar, so the rc(8) boot sequence skips it); a start syshook
+  now syncs the daemon configuration and starts the daemon when needed
 * Added post-quantum ML-KEM support alongside deprecated Rosenpass options
 * Revamped status page and dropped unused Status model
 * Added dashboard widget
