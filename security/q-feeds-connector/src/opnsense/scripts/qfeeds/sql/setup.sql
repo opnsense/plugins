@@ -21,6 +21,7 @@ create table if not exists iocs (
 create index if not exists idx_iocs_md5 on iocs(md5);
 create index if not exists idx_delivery_kind_id ON delivery(kind, id);
 create index if not exists idx_iocs_delivery_id on iocs(delivery_id, id);
+create index if not exists idx_iocs_ioc on iocs(ioc);
 
 create table if not exists iocs_meta (
     id blob,

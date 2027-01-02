@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Copyright (C) 2025 Deciso B.V.
+ * Copyright (C) 2025-2027 Deciso B.V.
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -31,6 +31,7 @@ function qfeeds_cron()
     return [
         ['autocron' => ['/usr/local/sbin/configctl -d qfeeds update', '*/5']],
         ['autocron' => ['/usr/local/sbin/configctl -df qfeeds stats', '*/15']],
+        ['autocron' => ['/usr/local/sbin/configctl -df qfeeds log_collect', '2,17,32,47']],
     ];
 }
 

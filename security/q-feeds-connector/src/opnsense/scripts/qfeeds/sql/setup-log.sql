@@ -22,3 +22,8 @@ create table if not exists events (
     dst_port integer
 );
 
+create table if not exists events_ioc (
+    id integer not null,
+    code text not null,
+    primary key (id, code)
+) without rowid;

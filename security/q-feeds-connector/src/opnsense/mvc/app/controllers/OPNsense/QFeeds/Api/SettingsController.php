@@ -79,7 +79,7 @@ class SettingsController extends ApiMutableModelControllerBase
                 $ifnames[(string)$node->if] = !empty((string)($node->descr)) ? (string)($node->descr) : strtoupper($key);
             }
         }
-        $data = json_decode((new Backend())->configdRun('qfeeds logs') ?? '[]', true);
+        $data = json_decode((new Backend())->configdRun('qfeeds logs_top') ?? '[]', true);
         if (!empty($data) && !empty($data['rows'])) {
             foreach ($data['rows'] as $row) {
                 $records[] = [

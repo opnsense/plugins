@@ -1,5 +1,5 @@
 """
-    Copyright (c) 2025-2026 Deciso B.V.
+    Copyright (c) 2025-2027 Deciso B.V.
     All rights reserved.
 
     Redistribution and use in source and binary forms, with or without
@@ -52,8 +52,9 @@ class QFeedsActions:
             'db_update',
             'update',
             'stats',
-            'logs',
-            'get_ip_meta'
+            'logs_top',
+            'get_ip_meta',
+            'log_collect'
         ]
 
     @property
@@ -279,7 +280,7 @@ class QFeedsActions:
     def get_ip_meta(self):
         yield ujson.dumps(DB(self._target_dir).get_ip_meta())
 
-    def logs(self):
+    def _used_log_feeds(self):
         feeds = []
         for table_name in QFeedsConfig().fw_aliases.keys():
             feeds.append(table_name)
@@ -287,5 +288,10 @@ class QFeedsActions:
         for feed in self.index.get('feeds', []):
             if feed['type'] == 'ip':
                 feeds.append('__qfeeds_%s' % feed['feed_type'])
+        return feeds
 
-        yield ujson.dumps({'rows': PFLogCrawler(self._target_dir, feeds).find()})
+    def log_collect(self):
+        yield PFLogCrawler(self._target_dir, self._used_log_feeds()).update()
+
+    def logs_top(self):
+        yield ujson.dumps({'rows': PFLogCrawler(self._target_dir, self._used_log_feeds()).top()})

@@ -1,5 +1,5 @@
 """
-    Copyright (c) 2025-2026 Deciso B.V.
+    Copyright (c) 2025-2027 Deciso B.V.
     All rights reserved.
 
     Redistribution and use in source and binary forms, with or without
@@ -30,6 +30,7 @@ import os
 import subprocess
 import ipaddress
 import sqlite3
+from lib.api import QFeedsConfig
 
 
 def is_ip_address(value):
@@ -44,6 +45,7 @@ class PFLogCrawler:
     def __init__(self, target_dir:str, table_names:list=[]):
         self._table_names = table_names
         self._rule_ids = set()
+        self._ioc_codes = {}
         self._collect_rule_ids()
         self._target_dir = target_dir
         self._connection = sqlite3.connect("%s/qfeeds_stats.db" % self._target_dir)
@@ -74,6 +76,7 @@ class PFLogCrawler:
         dest_idx = fw_line.index(ip_addresses[1]) if len(ip_addresses) > 1 else len(fw_line)
         source_port = fw_line[dest_idx + 1] if dest_idx + 1 < len(fw_line) and fw_line[dest_idx + 1].isdigit() else None
         dest_port = fw_line[dest_idx + 2] if dest_idx + 2 < len(fw_line) and fw_line[dest_idx + 2].isdigit() else None
+
         return {
             'received_at': parts[1],
             'rid': fw_line[3],
@@ -88,7 +91,7 @@ class PFLogCrawler:
             'dst_port': dest_port
         }
 
-    def update(self):
+    def update(self, cleanup=False):
         # prevent duplicated log runners
         try:
             lck = open('%s/log-collector.lck' % self._target_dir, 'a')
@@ -98,6 +101,11 @@ class PFLogCrawler:
 
         init_scriptfilename = '%s/../sql/setup-log.sql' % os.path.dirname(os.path.abspath(__file__))
         self._connection.executescript(open(init_scriptfilename, 'r').read())
+        # hook qfeeds.db as metadata source
+        self._connection.execute("attach database ? as meta", ("%s/qfeeds.db" % self._target_dir,))
+        event_id = (self._connection.execute('select coalesce(max(id), 0) from events').fetchone() or [0])[0]
+
+        records_processed = 0
         for filename in sorted(glob.glob("/var/log/filter/filter_*.log"), reverse=True):
             row = self._connection.execute('select ftell from filenames where fname = :1', [filename]).fetchone() or [0]
             with open(filename) as f_in:
@@ -135,6 +143,7 @@ class PFLogCrawler:
                                 """,
                                 self._parse_log_line(line)
                             )
+                            records_processed += 1
                 self._connection.execute("""
                     insert into filenames(fname, ftell, updated_at)
                     values (:1, :2, :3)
@@ -143,15 +152,35 @@ class PFLogCrawler:
                 )
 
             if row[0] > 0:
-                self._connection.execute('delete from filenames where updated_at < unixepoch() - 86400;') # cleanup processed files
-                # XXX: temp cleanup, all collected older than 7 days
-                self._connection.execute('delete from events where received_at < unixepoch() - (7 * 86400);')
+                # cleanup processed files
+                self._connection.execute('delete from filenames where updated_at < unixepoch() - 86400;')
                 break # bail on latest known file (log files are dated)
-        self._connection.commit()
 
-    def find(self):
-        self.update()
+        # populate local cache of iocs which we have actually seen and remove non existing records from events_ioc.
+        self._connection.execute("""
+            insert into events_ioc(id, code)
+            select  e.id, m.code
+            from meta.v_ioc_meta m
+            inner join events e on (e.src_ip = m.ioc or e.dst_ip = m.ioc) and m.kind = 'ip' and e.id > :1;
+            """,
+            [event_id]
+        )
+        if cleanup and records_processed > 0:
+            # XXX: optimisitc cleanups, when too expensive we could improve scheduling
+            self._connection.execute(
+                'delete from events where received_at < unixepoch() - (:1 * 86400);',
+                [QFeedsConfig().log_history_days()]
+            )
+            self._connection.execute(
+                'delete from events_ioc where not exists (select 1 from events where events_ioc.id = events.id)'
+            )
+
+        self._connection.commit()
+        return '%d records processed' % records_processed
+
+    def top(self):
+        self.update(False)
         cur = self._connection.execute(
-            "select * from events where action != 'pass' order by received_at desc limit 50000"
+            "select * from events where action != 'pass' order by received_at desc limit 1000"
         )
         return [dict(row) for row in cur.fetchall()]

@@ -1,5 +1,5 @@
 """
-    Copyright (c) 2025-2026 Deciso B.V.
+    Copyright (c) 2025-2027 Deciso B.V.
     All rights reserved.
 
     Redistribution and use in source and binary forms, with or without
@@ -54,6 +54,11 @@ class QFeedsConfig:
                         'include': cnf.get(section, 'include', fallback=''),
                         'exclude': cnf.get(section, 'exclude', fallback='')
                     }
+
+    @staticmethod
+    def log_history_days():
+        # XXX: could be configurable in a future version
+        return 7
 
     @classmethod
     def has_changed(cls):
