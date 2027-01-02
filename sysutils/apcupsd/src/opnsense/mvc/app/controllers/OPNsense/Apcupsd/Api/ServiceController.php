@@ -55,7 +55,7 @@ class ServiceController extends ApiMutableServiceControllerBase
 
     private static $dateFields = [
         'MANDATE',
-        'BATDATE'
+        'BATTDATE'
     ];
 
     public function getUpsStatusAction()
