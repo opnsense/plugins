@@ -7,7 +7,7 @@ $TTL {{ domaindb.ttl }}
 @       IN      SOA    {{ domaindb.dnsserver }}. {{ domaindb.mailadmin|replace('@', '.') }}. ( {{ domaindb.serial|trim }} {{ domaindb.refresh }} {{ domaindb.retry }} {{ domaindb.expire }} {{ domaindb.negative }} )
 {%           if helpers.exists('OPNsense.bind.record.records.record') %}
 {%             for record in helpers.sortDictList(OPNsense.bind.record.records.record, 'name', 'type' ) %}
-{%               if record.domain == domaindb['@uuid'] %}
+{%               if record.enabled|default('1') == '1' and record.domain == domaindb['@uuid'] %}
 {{ record.name }}                {{ record.type }} {{ record.value }}
 {%               endif %}
 {%             endfor %}
